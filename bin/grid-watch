@@ -114,15 +114,14 @@ _render() {
         t_ly[$i]=$(sed 's/.*-layers\([0-9]*\)$/\1/' <<< "$name")
         log="${d}/train.log"
 
-        latest_img=$(ls -t "${d}/images/output-"*.png "${d}/images/output.png" 2>/dev/null | head -1 || true)
+        latest_img=$(ls -t "${d}/images/"*.png 2>/dev/null | head -1 || true)
         [ -n "${latest_img}" ] && t_img[$i]="${name}/images/$(basename "$latest_img")"
 
         local arr="[" sep=""
-        for img in $(ls -v "${d}/images/output-"*.png 2>/dev/null); do
+        for img in $(ls -v "${d}/images/"*.png 2>/dev/null); do
             arr="${arr}${sep}\"${name}/images/$(basename "$img")\""
             sep=","
         done
-        [ -f "${d}/images/output.png" ] && arr="${arr}${sep}\"${name}/images/output.png\""
         t_slides[$i]="${arr}]"
 
         if [ ! -f "$log" ]; then
