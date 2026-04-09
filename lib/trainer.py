@@ -443,7 +443,7 @@ class Futuristica:
 
         if timestamp:
             t = datetime.now()
-            now = t.strftime('%Y-%m-%d+%H-%M-%S')
+            now = t.strftime('%Y-%m-%dT%H-%M-%S')
             extension = filename.rsplit('.', 1)[1]
             name = filename.rsplit('.', 1)[0]
             filename = f"{name}-{now}.{extension}"
