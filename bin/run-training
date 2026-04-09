@@ -6,6 +6,32 @@ BASE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "${BASE}/../lib/based.sh"
 
 _run_training_main() {
+	case "${1}" in
+		-h|--help)
+			cat <<-EOF
+			Usage: run-training [--disable-meta-checkpoint] [image]
+
+			Train a SIREN network on an image. Defaults to images/lenna.png.
+			Override settings via local.conf or environment variables:
+
+			  TRAINING      training multiplier (epochs = TRAINING * 5000)
+			  SIZE          image size (default 512)
+			  MODEL_SIZE    hidden layer width: 16 or 32
+			  MODEL_COUNT   number of hidden layers
+			  LOSS_FN       mse | l1 | huber
+			  COLORSPACE    ycbcr | rgb | yuv
+			  MAPPING       polar | fourier | legacy
+			  CODING        positional encoding bands (default 3)
+			  CHECKPOINT    explicit checkpoint path
+			  PROGRESSIVE   set to 1 for coarse-to-fine training
+			  EXTRAS        extra flags passed to futuristica
+
+			  --disable-meta-checkpoint   skip auto-checkpoint from CHECKPOINTS_DIR
+			EOF
+			return 0
+			;;
+	esac
+
 	local disable_meta=""
 	[ "${1}" = "--disable-meta-checkpoint" ] && { disable_meta=1; shift; }
 
