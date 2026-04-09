@@ -46,6 +46,8 @@ _main() {
         printf "\n[%s] %d/%d complete, %d/%d launched\n" \
             "$(date +%H:%M:%S)" "${done_count}" "${expected}" "${launched}" "${expected}" >&2
         _grido "${grid_dir}" >&2
+        echo "" >&2
+        _nvtop >&2
         sleep "${interval}"
     done
 }
@@ -72,6 +74,15 @@ _grido() {
             printf("%5s %8s %s\n", (hi ? hi : "-"), (ho ? sprintf("%.6f", ho) : "-"), name);
         }
     }' "${dir}"/*/train.log 2>/dev/null | sort -rn
+}
+
+_nvtop() {
+    nvtop -p -s 2>/dev/null \
+        | jq -r '[.[].processes[] | {usage: .gpu_usage, mem: .gpu_mem_bytes_alloc, cmd: .cmdline}] | sort_by(.mem) | reverse[] | "\(.usage)\t\(.mem)\t\(.cmd)"' 2>/dev/null \
+        | grep futuristica \
+        | sed 's,/.*futuristica,,;s,--[a-z_]*,,g;s,/images/[^ ]* ,,' \
+        | column -t \
+        | sort -rn
 }
 
 # --------------------------------------------------------------------------- #
