@@ -1,5 +1,6 @@
 from datetime import datetime
 from PIL import Image
+import os
 
 import argparse
 import json
@@ -54,6 +55,13 @@ class Futuristica:
 
     def main(self):
         self.args = self.parser.parse_args()
+
+        # auto-resume: if output weights exist and no checkpoint specified, load them
+        if not self.args.checkpoint and os.path.isfile(self.args.weights):
+            Futuristica.LOG.info(f"auto-resume: loading existing {self.args.weights}")
+            self.args.checkpoint = self.args.weights
+            self.args.no_load_noise = True
+
         Futuristica.LOG.info(f'settings: {json.dumps(vars(self.args))}')
 
         self.last_image = None
