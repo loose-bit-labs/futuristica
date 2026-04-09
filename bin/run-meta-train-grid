@@ -57,20 +57,20 @@ source "${BASE}/../lib/based.sh"
 # source local.conf first so env-provided overrides (VAR=val ./script) take
 # precedence — source_conf must be called before any default assignments
 source_conf "${BASE}/../local.conf" \
-    CONCURRENCY OUTER_STEPS SAVE_EVERY MODEL_SIZE CODING \
-    LOSS_FNS COLORSPACES MAPPINGS MODEL_COUNTS \
+    CONCURRENCY OUTER_STEPS SAVE_EVERY META_MODEL_SIZE META_CODING \
+    META_LOSS_FNS META_COLORSPACES META_MAPPINGS META_MODEL_COUNTS \
     CHECKPOINTS_DIR RUN_DIR IMAGE_LIST
 
 # defaults — applied only if not set by local.conf or env
 CONCURRENCY="${CONCURRENCY:-2}"
 OUTER_STEPS="${OUTER_STEPS:-2002}"
 SAVE_EVERY="${SAVE_EVERY:-500}"
-MODEL_SIZE="${MODEL_SIZE:-16}"
-CODING="${CODING:-3}"
-LOSS_FNS="${LOSS_FNS:-huber mse}"
-COLORSPACES="${COLORSPACES:-ycbcr}"
-MAPPINGS="${MAPPINGS:-polar fourier}"
-MODEL_COUNTS="${MODEL_COUNTS:-4 6 8}"
+MODEL_SIZE="${META_MODEL_SIZE:-16}"
+CODING="${META_CODING:-3}"
+LOSS_FNS="${META_LOSS_FNS:-huber mse}"
+COLORSPACES="${META_COLORSPACES:-ycbcr}"
+MAPPINGS="${META_MAPPINGS:-polar fourier}"
+MODEL_COUNTS="${META_MODEL_COUNTS:-4 6 8}"
 CHECKPOINTS_DIR="${CHECKPOINTS_DIR:-}"
 RUN_DIR="${RUN_DIR:-}"
 IMAGE_LIST="${IMAGE_LIST:-}"
