@@ -43,10 +43,35 @@ _main() {
         launched=$(find "${grid_dir}" -maxdepth 1 -mindepth 1 -type d | wc -l)
         done_count=$(grep -rl "Training complete:" "${grid_dir}"/*/train.log 2>/dev/null | wc -l || true)
         expected=$(cat "${grid_dir}/.total" 2>/dev/null || echo "${launched}")
-        printf "\r[%s] %d/%d complete, %d/%d launched — %s" \
-            "$(date +%H:%M:%S)" "${done_count}" "${expected}" "${launched}" "${expected}" "${out}" >&2
+        printf "\n[%s] %d/%d complete, %d/%d launched\n" \
+            "$(date +%H:%M:%S)" "${done_count}" "${expected}" "${launched}" "${expected}" >&2
+        _grido "${grid_dir}" >&2
         sleep "${interval}"
     done
+}
+
+_grido() {
+    local dir=$1
+    awk '
+    {
+        sub(/\/train\.log$/, "", FILENAME);
+        sub(/.*\//, "", FILENAME);
+        FILES[FILENAME] = 1;
+    }
+    /trainer - .* Loss:.* vs / {
+        gsub(/[\(),]/, "");
+        LOSS[FILENAME] = $13;
+    }
+    /Eval PSNR:/ {
+        LAST[FILENAME] = $NF;
+    }
+    END {
+        for (name in FILES) {
+            hi = LAST[name];
+            ho = LOSS[name];
+            printf("%5s %8s %s\n", (hi ? hi : "-"), (ho ? sprintf("%.6f", ho) : "-"), name);
+        }
+    }' "${dir}"/*/train.log 2>/dev/null | sort -rn
 }
 
 # --------------------------------------------------------------------------- #
