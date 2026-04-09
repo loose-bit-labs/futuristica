@@ -56,7 +56,7 @@ _main() {
     ln -sfn "$(basename "${grid_dir}")" "${RUN_DIR}/last"
 
     if [ "${LIVE_VIEW}" = "1" ]; then
-        "${BASE}/grid-watch" "${grid_dir}" &
+        "${BASE}/grid-watch" &
         local watch_pid=$!
         trap "kill ${watch_pid} 2>/dev/null" EXIT
     fi
