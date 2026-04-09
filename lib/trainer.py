@@ -220,6 +220,11 @@ class Futuristica:
                 optimizer.step()
                 scheduler.step()
 
+                # sync to CPU every 100 steps — avoids per-step GPU stall
+                if epoch % 100 != 0:
+                    epoch += 1
+                    continue
+
                 loss_v = loss.item()
                 self.loss_history.append(loss_v)
 
@@ -295,6 +300,10 @@ class Futuristica:
             loss.backward()
             optimizer.step()
             scheduler.step()
+
+            # sync to CPU every 100 steps — avoids per-step GPU stall
+            if epoch % 100 != 0:
+                continue
 
             loss_v = loss.item()
             self.loss_history.append(loss_v)
