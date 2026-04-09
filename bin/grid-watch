@@ -29,7 +29,7 @@ _main() {
         fi
     fi
 
-    grid_dir=$(realpath "${grid_dir}")
+    grid_dir=$(cd "${grid_dir}" && pwd)
     local out="${grid_dir}/live.html"
 
     echo "Watching: ${grid_dir}" >&2
