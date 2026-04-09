@@ -20,7 +20,7 @@ source "${BASE}/../lib/based.sh"
 
 source_conf "${BASE}/../local.conf" \
     CONCURRENCY TRAINING SIZE MODEL_SIZE CODING \
-    LOSS_FNS COLORSPACES MAPPINGS MODEL_COUNTS EXTRAS RUN_DIR
+    LOSS_FNS COLORSPACES MAPPINGS MODEL_COUNTS EXTRAS RUN_DIR LIVE_VIEW
 
 CONCURRENCY="${CONCURRENCY:-2}"
 TRAINING="${TRAINING:-20}"
@@ -33,6 +33,7 @@ MAPPINGS="${MAPPINGS:-polar fourier}"
 MODEL_COUNTS="${MODEL_COUNTS:-4 6 8}"
 EXTRAS="${EXTRAS:-}"
 RUN_DIR="${RUN_DIR:-${BASE}/../grid-run}"
+LIVE_VIEW="${LIVE_VIEW:-0}"
 
 ################################################################################
 
@@ -53,6 +54,12 @@ _main() {
     mkdir -p "${RUN_DIR}"
     mkdir -p "${grid_dir}"
     ln -sfn "$(basename "${grid_dir}")" "${RUN_DIR}/last"
+
+    if [ "${LIVE_VIEW}" = "1" ]; then
+        "${BASE}/grid-watch" "${grid_dir}" &
+        local watch_pid=$!
+        trap "kill ${watch_pid} 2>/dev/null" EXIT
+    fi
 
     local results="${grid_dir}/results.txt"
     printf "%-40s %12s %s\n" "trial" "final_loss" "dir" | tee "${results}"
