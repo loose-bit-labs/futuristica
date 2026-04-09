@@ -78,7 +78,8 @@ _nvtop() {
         | grep futuristica \
         | sed 's,/.*futuristica,,;s,--[a-z_]*,,g;s,/images/[^ ]* ,,' \
         | column -t \
-        | sort -rn
+        | sort -rn \
+        || true
 }
 
 # --------------------------------------------------------------------------- #
