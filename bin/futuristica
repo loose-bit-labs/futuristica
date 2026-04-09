@@ -1,5 +1,28 @@
 #!/usr/bin/env python3
 import sys, os
+if '-h' in sys.argv or '--help' in sys.argv:
+    print("""usage: futuristica [options]
+
+  -i, --image        input image path
+  -r, --size         image size (default: 512)
+  -o, --weights      weights output path (default: weights.npz)
+  -g, --generated    generated image path (default: generated_image.png)
+  -t, --training     training multiplier; epochs = training * 5000 (default: 20)
+  -q, --coding       positional encoding bands (default: 3)
+  -w, --checkpoint   checkpoint .npz to warm-start from
+      --no_load_noise  load checkpoint without perturbation
+  -s, --model_size   hidden layer width: 16 or 32 (default: 16)
+  -c, --model_count  number of hidden layers (default: 4)
+  -l, --loss_fn      mse | l1 | huber | perceptual | hybrid (default: l1)
+  -a, --activation   sine | relu | tanh (default: sine)
+  -e, --mapping      polar | fourier | legacy (default: polar)
+  -k, --colorspace   rgb | ycbcr | yuv (default: ycbcr)
+  -f, --four         4-channel RGBA output mode
+  -n, --no_gui       disable live plot window
+  -b, --batch        batch size (default: 32768)
+      --plateau      stop after N epochs without improvement (0=off)
+      --progressive  coarse-to-fine training: size/4 -> size/2 -> full""")
+    sys.exit(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 from trainer import Futuristica
 Futuristica().main()
