@@ -265,8 +265,21 @@ class Translate:
 
         main = (
             "void mainImage(out vec4 to, in vec2 at) {\n"
-            "\tvec2 uv = (at * 2. - iResolution.xy) / iResolution.y * vec2(1., -1.);\n"
-            "\tto = vec4(nn(uv), 1.);\n"
+            "\tif (iFrame > 11) {\n"
+            "\t\tvec2 current_rz = iResolution.xy / 2048.;\n"
+            "\t\tvec2 old_rz = texelFetch(iChannel0, ivec2(0), 0).xy;\n"
+            "\t\tif (distance(current_rz, old_rz) < .001) {\n"
+            "\t\t\tto = texelFetch(iChannel0, ivec2(at), 0);\n"
+            "\t\t\treturn;\n"
+            "\t\t}\n"
+            "\t}\n"
+            "\tivec2 i = ivec2(at);\n"
+            "\tif (0 == i.x && 0 == i.y) {\n"
+            "\t\tto = vec4(iResolution.xy / 2048., 0., 1.);\n"
+            "\t} else {\n"
+            "\t\tvec2 uv = (at * 2. - iResolution.xy) / iResolution.y * vec2(1., -1.);\n"
+            "\t\tto = vec4(nn(uv), 1.);\n"
+            "\t}\n"
             "}"
         )
 
