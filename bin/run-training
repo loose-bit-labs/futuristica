@@ -39,7 +39,7 @@ _run_training_main() {
 
 	source_conf "${BASE}/../local.conf" \
 		TRAIN_DIR CHECKPOINTS_DIR TRAINING SIZE COLORSPACE \
-		LOSS_FN MAPPING MODEL_SIZE MODEL_COUNT CODING EXTRAS CHECKPOINT PROGRESSIVE
+		LOSS_FN MAPPING MODEL_SIZE MODEL_COUNT CODING EXTRAS CHECKPOINT PROGRESSIVE NO_LOAD_NOISE
 
 	TRAINING="${TRAINING:-20}"
 	SIZE="${SIZE:-512}"
@@ -59,6 +59,7 @@ _run_training_main() {
 	[ -f "${file}" ] || { echo "image not found: ${file}"; return 1; }
 
 	local no_load_noise=""
+	[ -n "${NO_LOAD_NOISE}" ] && no_load_noise="--no_load_noise"
 
 	if [ -n "${CHECKPOINT}" ]; then
 		CHECKPOINT=$(fullpath ${CHECKPOINT})
