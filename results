@@ -79,3 +79,15 @@ losshuber-csycbcr-mapfourier-layers4         0.000215 /home/vgvm/data/futuristic
 losshuber-csycbcr-mappolar-layers8           0.000258 /home/vgvm/data/futuristica/grid-runs/grid-20260407-160158/losshuber-csycbcr-mappolar-layers8
 losshuber-csycbcr-mapfourier-layers6         0.000194 /home/vgvm/data/futuristica/grid-runs/grid-20260407-160158/losshuber-csycbcr-mapfourier-layers6
 losshuber-csycbcr-mapfourier-layers8         0.000241 /home/vgvm/data/futuristica/grid-runs/grid-20260407-160158/losshuber-csycbcr-mapfourier-layers8
+losshuber-csrgb-mappolar-layers4             0.002566 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/losshuber-csrgb-mappolar-layers4
+losshuber-csrgb-mapfourier-layers4           0.002541 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/losshuber-csrgb-mapfourier-layers4
+lossmse-csrgb-mappolar-layers4               0.005055 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossmse-csrgb-mappolar-layers4
+lossmse-csrgb-mapfourier-layers4             0.004995 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossmse-csrgb-mapfourier-layers4
+lossl1-csycbcr-mapfourier-layers4            0.023402 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossl1-csycbcr-mapfourier-layers4
+lossl1-csrgb-mappolar-layers4                0.045704 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossl1-csrgb-mappolar-layers4
+lossl1-csrgb-mapfourier-layers4              0.046358 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossl1-csrgb-mapfourier-layers4
+losshuber-csycbcr-mappolar-layers4           0.000652 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/losshuber-csycbcr-mappolar-layers4
+losshuber-csycbcr-mapfourier-layers4         0.000671 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/losshuber-csycbcr-mapfourier-layers4
+lossmse-csycbcr-mappolar-layers4             0.001288 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossmse-csycbcr-mappolar-layers4
+lossmse-csycbcr-mapfourier-layers4           0.001359 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossmse-csycbcr-mapfourier-layers4
+lossl1-csycbcr-mappolar-layers4              0.023156 /home/vgvm/data/futuristica/grid-runs/grid-20260409-153807/lossl1-csycbcr-mappolar-layers4

@@ -73,18 +73,21 @@ class MetaTrainer:
             raise RuntimeError("provide images_dir or --image_list")
 
         model = self._make_model()
+        prior_steps, prior_best, prior_ema = 0, None, None
         if self.args.checkpoint:
-            self._load(model, self.args.checkpoint)
+            prior_steps, prior_best, prior_ema = self._load(model, self.args.checkpoint)
             self.LOG.info(f"resuming from {self.args.checkpoint}")
 
-        self._reptile(model, images)
+        self._reptile(model, images, prior_steps, prior_best, prior_ema)
 
     # ------------------------------------------------------------------ #
 
-    def _reptile(self, meta, images):
+    def _reptile(self, meta, images, prior_steps=0, prior_best=None, prior_ema=None):
         args = self.args
         t0 = time.time()
-        loss_ema = None
+        loss_ema = prior_ema
+        best_loss = prior_best
+        total_steps = prior_steps
 
         for step in range(1, args.outer_steps + 1):
             path = random.choice(images)
@@ -120,21 +123,24 @@ class MetaTrainer:
 
             lv = loss.item()
             loss_ema = lv if loss_ema is None else 0.95 * loss_ema + 0.05 * lv
+            if best_loss is None or loss_ema < best_loss:
+                best_loss = loss_ema
+            total_steps += 1
 
             if step % 20 == 0:
                 elapsed  = time.time() - t0
                 eta      = elapsed / step * (args.outer_steps - step)
                 self.LOG.info(
                     f"step {step:>5}/{args.outer_steps}  "
-                    f"loss={lv:.5f}  ema={loss_ema:.5f}  "
-                    f"eta={eta/60:.1f}min"
+                    f"loss={lv:.5f}  ema={loss_ema:.5f}  best={best_loss:.5f}  "
+                    f"total={total_steps}  eta={eta/60:.1f}min"
                 )
 
             if step % args.save_every == 0:
-                self._save(meta, args.output)
+                self._save(meta, args.output, total_steps, best_loss, loss_ema)
                 self.LOG.info(f"checkpoint → {args.output}")
 
-        self._save(meta, args.output)
+        self._save(meta, args.output, total_steps, best_loss, loss_ema)
         self.LOG.info(f"done in {(time.time()-t0)/60:.1f}min → {args.output}")
 
     # ------------------------------------------------------------------ #
@@ -155,17 +161,21 @@ class MetaTrainer:
         data = np.array(img) / 255.0
 
         if a.colorspace == "ycbcr":
-            data = np.clip(np.dot(data, [
-                [ 0.299,     0.587,     0.114   ],
-                [-0.168736, -0.331264,  0.5     ],
-                [ 0.5,      -0.418688, -0.081312],
-            ]), 0, 1)
+            ycbcr = np.dot(data, [
+                [ 0.299,    -0.168736,  0.5     ],
+                [ 0.587,    -0.331264, -0.418688],
+                [ 0.114,     0.5,      -0.081312],
+            ])
+            ycbcr[..., 1:] += 0.5   # shift Cb, Cr: [-0.5,0.5] → [0,1]
+            data = np.clip(ycbcr, 0, 1)
         elif a.colorspace == "yuv":
-            data = np.clip(np.dot(data, [
-                [ 0.299,    0.587,    0.114   ],
-                [-0.14713, -0.28886,  0.436   ],
-                [ 0.615,   -0.51499, -0.10001 ],
-            ]), 0, 1)
+            yuv = np.dot(data, [
+                [ 0.299,    -0.14713,  0.615  ],
+                [ 0.587,    -0.28886, -0.51499],
+                [ 0.114,     0.436,   -0.10001],
+            ])
+            yuv[..., 1:] += 0.5   # shift U, V: [~-0.5,~0.5] → [~0,~1]
+            data = np.clip(yuv, 0, 1)
 
         x, y   = np.linspace(-1, 1, a.size), np.linspace(-1, 1, a.size)
         xx, yy = np.meshgrid(x, y)
@@ -209,7 +219,7 @@ class MetaTrainer:
             parts += [np.sin(freq*coords), np.cos(freq*coords)]
         return np.concatenate(parts, axis=-1)
 
-    def _save(self, model, path):
+    def _save(self, model, path, total_steps=0, best_loss=None, loss_ema=None):
         a = self.args
         config = {
             "model_size":  a.model_size,
@@ -222,12 +232,24 @@ class MetaTrainer:
             "loss_fn":     a.loss_fn,
         }
         weights = {k: v.detach().cpu().numpy() for k, v in model.named_parameters()}
-        np.savez(path, __config__=np.array(json.dumps(config)), **weights)
+        meta = dict(
+            __config__   = np.array(json.dumps(config)),
+            __steps__    = np.array(total_steps),
+        )
+        if best_loss is not None:
+            meta["__best_loss__"] = np.array(best_loss)
+        if loss_ema is not None:
+            meta["__loss_ema__"]  = np.array(loss_ema)
+        np.savez(path, **meta, **weights)
 
     def _load(self, model, path):
-        w = np.load(path)
+        w = np.load(path, allow_pickle=True)
         for name, param in model.named_parameters():
             param.data = torch.from_numpy(w[name]).to(self.device)
+        total_steps = int(w["__steps__"])    if "__steps__"    in w else 0
+        best_loss   = float(w["__best_loss__"]) if "__best_loss__" in w else None
+        loss_ema    = float(w["__loss_ema__"])  if "__loss_ema__"  in w else None
+        return total_steps, best_loss, loss_ema
 
     def _collect_images(self, root):
         exts  = ("jpg", "jpeg", "png", "webp", "bmp")

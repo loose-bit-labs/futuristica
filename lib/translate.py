@@ -210,9 +210,11 @@ class Translate:
     def _color_return(self, ch, colorspace, four=False):
         color_decode = ""
         if colorspace == "ycbcr":
-            color_decode = "\tcolor = mat3(1, 0, 1.402, 1, -.344136, -.714136, 1, 1.772, 0.) * color;"
+            # Cb and Cr were stored shifted +0.5; undo that, then apply BT.601 inverse.
+            # mat3 is column-major: col0=Y→RGB, col1=Cb→RGB, col2=Cr→RGB.
+            color_decode = "\tcolor.gb -= 0.5;\n\tcolor = mat3(1., 1., 1., 0., -.344136, 1.772, 1.402, -.714136, 0.) * color;"
         elif colorspace == "yuv":
-            color_decode = "\tcolor = mat3(1, 0, 1.13983, 1, -.39465, -.58060, 1, 2.03211, 0) * color;"
+            color_decode = "\tcolor.gb -= 0.5;\n\tcolor = mat3(1., 1., 1., 0., -.39465, 2.03211, 1.13983, -.58060, 0.) * color;"
 
         if four:
             # 4th channel encodes a luminance ratio — apply it
