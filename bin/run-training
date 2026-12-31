@@ -23,9 +23,10 @@ _run_training_main() {
 			  MAPPING       polar | fourier | legacy
 			  CODING        positional encoding bands (default 3)
 			  CHECKPOINT    explicit checkpoint path
-			  LEARNING_RATE starting learning rate (default 0.003)
-			  OMEGA         hidden sine frequency: 1 (default) or 30 (SIREN paper)
-			  SKIP          set to 1 for skip connections
+			  LEARNING_RATE starting learning rate (default 0.001)
+			  OMEGA         hidden sine frequency (default 30)
+			  SKIP          skip connections: 1 (default) or 0
+			                (older checkpoints need OMEGA=1 SKIP=0)
 			  PROGRESSIVE   set to 1 for coarse-to-fine training
 			  EXTRAS        extra flags passed to futuristica
 
@@ -56,9 +57,8 @@ _run_training_main() {
 	EXTRAS="${EXTRAS:-}"
 	CHECKPOINT="${CHECKPOINT:-}"
 	PROGRESSIVE="${PROGRESSIVE:-}"
-	LEARNING_RATE="${LEARNING_RATE:-0.003}"
-	OMEGA="${OMEGA:-1}"
-	SKIP="${SKIP:-}"
+	LEARNING_RATE="${LEARNING_RATE:-0.001}"
+	sine_setup
 	TRAIN_DIR="${TRAIN_DIR:-${BASE}/../run}"
 	CHECKPOINTS_DIR="${CHECKPOINTS_DIR:-}"
 
@@ -72,11 +72,7 @@ _run_training_main() {
 		CHECKPOINT=$(fullpath ${CHECKPOINT})
 		[ -f "${CHECKPOINT}" ] || { echo "checkpoint not found: ${CHECKPOINT}"; return 2; }
 	elif [ -n "${CHECKPOINTS_DIR}" ] && [ -z "${disable_meta}" ]; then
-		# checkpoints only fit the omega and skip they were trained with
-		local variant=""
-		[[ "${OMEGA}" =~ ^1(\.0*)?$ ]] || variant+="_w${OMEGA}"
-		[ -n "${SKIP}" ] && variant+="_skip"
-		local auto_ckp="${CHECKPOINTS_DIR}/s${MODEL_SIZE}_c${MODEL_COUNT}_q${CODING}_${LOSS_FN}_${COLORSPACE}_${MAPPING}${variant}.npz"
+		local auto_ckp="${CHECKPOINTS_DIR}/s${MODEL_SIZE}_c${MODEL_COUNT}_q${CODING}_${LOSS_FN}_${COLORSPACE}_${MAPPING}${CKP_VARIANT}.npz"
 		if [ -f "${auto_ckp}" ]; then
 			CHECKPOINT="${auto_ckp}"
 			no_load_noise="--no_load_noise"
@@ -102,8 +98,7 @@ _run_training_main() {
 		--model_size  ${MODEL_SIZE}     \
 		--model_count ${MODEL_COUNT}    \
 		--learning_rate ${LEARNING_RATE} \
-		--omega       ${OMEGA}          \
-		${SKIP:+--skip}                 \
+		${SINE_FLAGS}                   \
 		${PROGRESSIVE:+--progressive}   \
 		${EXTRAS}                       \
 		2>&1 | tee train.log || return ${?}

@@ -98,24 +98,60 @@ test ran only at 0.001 for 6,000 steps, which is the case where the original set
 
 ## In the real trainer, 2026-12-31
 
-`--omega 30`, `--skip` and `--learning_rate` (default now 0.003, was fixed at 0.001) are options of
-`bin/futuristica`. Checked at 512x512 for 15,000 steps, one seed, PSNR in dB:
+`--omega`, `--skip` and `--learning_rate` are options of `bin/futuristica`. The defaults are omega 30, skip on
+and 0.001. Older checkpoints need `--omega 1 --no-skip`, where 0.003 is the better rate. Checked at 512x512 for 15,000 steps, one seed, PSNR in dB:
 
 | Network, loss | Settings | sunflowers | lenna |
 |---|---|---|---|
 | 16x4, l1 | old: rate 0.001 | 19.02 | |
-| 16x4, l1 | new default rate | 19.78 | |
-| 16x4, l1 | omega 30 + skip | 20.13 | |
-| 32x4, l1 | new default rate | 21.50 | |
-| 32x4, l1 | omega 30 + skip | 22.31 | |
+| 16x4, l1 | old, rate 0.003 | 19.78 | |
+| 16x4, l1 | omega 30 + skip, rate 0.003 | 20.13 | |
+| 32x4, l1 | old, rate 0.003 | 21.50 | |
+| 32x4, l1 | omega 30 + skip, rate 0.003 | 22.31 | |
+| 32x4, l1 | omega 30 + skip, rate 0.001 | 21.97 | |
+| 32x4, huber | omega 30 + skip, rate 0.001 | 22.19 | |
 | 32x4, huber | meta checkpoint, rate 0.001 | 20.85 | 29.74 |
 | 32x4, huber | meta checkpoint, rate 0.003 | 21.19 | 29.64 |
-| **32x4, huber** | **omega 30 + skip, no checkpoint** | **22.75** | **32.80** |
+| **32x4, huber** | **omega 30 + skip, rate 0.003, no checkpoint** | **22.75** | **32.80** |
 
 - At this length, omega 30 + skip from random weights beats the meta checkpoints by 1.6 to 3.2 dB. The
   checkpoints only fit omega 1 without skip; meta-training new ones has not been tried.
-- 32 wide with omega 30 did not blow up at 0.003 here, unlike skip-large above. The trainer uses bigger
-  batches and a different loss. If a run does blow up, use `--learning_rate 0.001`.
+- At 4 layers, 0.003 gains omega 30 about 0.4 dB over 0.001 on the 32 wide network. It is still not the
+  default, because deeper networks collapse to one flat colour at that rate:
+
+| Omega 30 + skip | lenna, 0.001 | lenna, 0.003 | city, 0.001 |
+|---|---|---|---|
+| 16x8, l1 | 29.41 | 19.48 (flat) | 17.89 |
+| 32x6, l1 | 32.03 | 19.47 (flat) | 20.30 |
+| 32x6, huber | 33.79 | 19.61 (flat) | 20.69 |
+| 32x8, huber | 35.04 | not run | 21.55 |
+
+`demo/compare.html` shows every setting one at a time on three pictures (`experiments/settings.py`).
+
+### One setting at a time
+
+Mean PSNR of the three pictures in `demo/compare.html`. 16x4, l1, 15,000 steps, one seed. Bold is the default.
+
+| Setting | Results |
+|---|---|
+| Before and after | old defaults: 20.80, new defaults: **21.54** |
+| Omega | 1: 21.02, 10: 21.84, 30: **21.54**, 60: 21.82 |
+| Skip connections | off: 21.77, on: **21.54** |
+| Learning rate | 0.0003: 21.41, 0.001: **21.54**, 0.003: 21.82, 0.01: failed |
+| Width | 8: 19.73, 16: **21.54**, 32: 23.98 |
+| Layers | 2: 20.81, 4: **21.54**, 6: 22.31, 8: 22.84 |
+| Training time | 5,000: 21.47, 15,000: **21.54**, 45,000: 21.75 |
+| Position bands | 1: 21.28, 2: 21.51, 3: **21.54**, 5: 21.98 |
+| Position mapping | polar: **21.54**, fourier: 21.64, legacy: 21.64 |
+| Colour space | ycbcr: **21.54**, yuv: 21.76, rgb: 21.65 |
+| Loss | l1: **21.54**, mse: 22.43, huber: 21.95 |
+| Activation | sine: **21.54**, relu: 20.37, tanh: 20.62 |
+
+- Size matters most: 32 wide gains 2.4 dB, 8 layers 1.3 dB.
+- `mse` and `huber` score better than the default `l1`. PSNR is itself based on squared error, which favours
+  them, so compare the pictures too.
+- At this size skip on and off are a tie, as are the mappings and colour spaces. Omega 30 is about 0.5 dB
+  ahead of 1; 10, 30 and 60 are close together.
 
 ## Export check
 

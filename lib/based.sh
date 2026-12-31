@@ -55,3 +55,23 @@ parse_training_args() {
     fi
     grep "${expression}" ${log} | sed 's,[^{]*{,,;s,}[^}]*$,,;s,[ "],,g;s/:,/:"",/g;s/,/ --/g;s,:, ,g;s,^,--,;s,$, ,;s, true, ,;s, false , ,;s, *$,,'
 }
+
+# sine_setup
+#
+# Fills in OMEGA and SKIP (SKIP=0 turns it off) and sets from them:
+#   SINE_FLAGS   flags for futuristica and meta-train
+#   CKP_VARIANT  meta-checkpoint name suffix. Checkpoints only fit the omega and skip they
+#                were trained with; the ones without a suffix are omega 1, no skip.
+sine_setup() {
+    OMEGA="${OMEGA:-30}"
+    SKIP="${SKIP:-1}"
+    SINE_FLAGS="--omega ${OMEGA}"
+    CKP_VARIANT=""
+    [[ "${OMEGA}" =~ ^1(\.0*)?$ ]] || CKP_VARIANT="_w${OMEGA}"
+    if [ "${SKIP}" = "0" ]; then
+        SINE_FLAGS+=" --no-skip"
+    else
+        SINE_FLAGS+=" --skip"
+        CKP_VARIANT+="_skip"
+    fi
+}

@@ -22,7 +22,7 @@ def make_args(**kwargs):
         size=16, batch=256, training=1, plateau=0, progressive=False,
         no_gui=True, steps=0, weights="weights.npz", generated="gen.png",
         checkpoint=None, no_load_noise=False,
-        omega=1.0, skip=False, learning_rate=0.003,
+        omega=1.0, skip=False, learning_rate=0.001,
     )
     defaults.update(kwargs)
     return argparse.Namespace(**defaults)
@@ -81,8 +81,9 @@ class TestCheckCompat:
         # Files from before omega and skip existed have the right weight shapes for these
         # models but mean something else, so loading them must fail instead of training badly.
         config = {"model_size": 8, "model_count": 2, "coding": 1, "four": False}
-        with pytest.raises(ValueError, match=next(iter(option))):
+        with pytest.raises(ValueError, match=next(iter(option))) as exc:
             Futuristica.check_compat(config, make_args(**option))
+        assert "--omega 1 --no-skip" in str(exc.value)
 
 
 # ── positional_encoding ────────────────────────────────────────────────────────

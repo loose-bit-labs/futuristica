@@ -44,9 +44,9 @@ class Futuristica:
         self.parser.add_argument("-c", "--model_count",     type=int, default=4)
         self.parser.add_argument("-l", "--loss_fn",         choices=losers, default="l1")
         self.parser.add_argument("-a", "--activation",      choices=["sine", "relu", "tanh"], default="sine")
-        self.parser.add_argument("--omega",                 type=float, default=1.0, help="frequency of the hidden sine layers; 30 is the SIREN paper's setup")
-        self.parser.add_argument("--skip",                  action="store_true", help="add each hidden layer's input to its output")
-        self.parser.add_argument("--learning_rate",         type=float, default=0.003)
+        self.parser.add_argument("--omega",                 type=float, default=30.0, help="frequency of the hidden sine layers; weights from before 2027 used 1")
+        self.parser.add_argument("--skip",                  action=argparse.BooleanOptionalAction, default=True, help="add each hidden layer's input to its output")
+        self.parser.add_argument("--learning_rate",         type=float, default=0.001, help="0.003 suits --omega 1, but makes omega 30 blow up with 6 or more layers")
         self.parser.add_argument("-e", "--mapping",          choices=["polar", "fourier", "legacy"], default="polar")
         self.parser.add_argument("-k", "--colorspace",      choices=["rgb", "ycbcr", "yuv"], default="ycbcr")
         self.parser.add_argument("-f", "--four",            action="store_true")
@@ -364,7 +364,10 @@ class Futuristica:
                 mismatches.append(f"  {k}: checkpoint has {stored!r}, got {current!r}")
         if mismatches:
             where = f" ({filename})" if filename else ""
-            raise ValueError(f"Checkpoint architecture mismatch{where}:\n" + "\n".join(mismatches))
+            hint = ""
+            if config["omega"] == 1.0 and not config["skip"]:
+                hint = "\nto keep using this older checkpoint, add: --omega 1 --no-skip"
+            raise ValueError(f"Checkpoint architecture mismatch{where}:\n" + "\n".join(mismatches) + hint)
 
     @staticmethod
     def read_config(filename):

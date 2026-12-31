@@ -20,7 +20,8 @@ source "${BASE}/../lib/based.sh"
 
 source_conf "${BASE}/../local.conf" \
     CONCURRENCY TRAINING SIZE MODEL_SIZE CODING \
-    LOSS_FNS COLORSPACES MAPPINGS MODEL_COUNTS EXTRAS RUN_DIR LIVE_VIEW
+    LOSS_FNS COLORSPACES MAPPINGS MODEL_COUNTS EXTRAS RUN_DIR LIVE_VIEW \
+    OMEGA SKIP
 
 CONCURRENCY="${CONCURRENCY:-2}"
 TRAINING="${TRAINING:-20}"
@@ -32,6 +33,7 @@ COLORSPACES="${COLORSPACES:-rgb ycbcr}"
 MAPPINGS="${MAPPINGS:-polar fourier}"
 MODEL_COUNTS="${MODEL_COUNTS:-4 6 8}"
 EXTRAS="${EXTRAS:-}"
+sine_setup
 RUN_DIR="${RUN_DIR:-${BASE}/../grid-run}"
 LIVE_VIEW="${LIVE_VIEW:-0}"
 
@@ -149,7 +151,7 @@ _run_trial() {
 
     local ckp_arg=""
     if [ -n "${CHECKPOINTS_DIR}" ]; then
-        local auto_ckp="${CHECKPOINTS_DIR}/s${MODEL_SIZE}_c${model_count}_q${CODING}_${loss_fn}_${colorspace}_${mapping}.npz"
+        local auto_ckp="${CHECKPOINTS_DIR}/s${MODEL_SIZE}_c${model_count}_q${CODING}_${loss_fn}_${colorspace}_${mapping}${CKP_VARIANT}.npz"
         [ -f "${auto_ckp}" ] && ckp_arg="--checkpoint ${auto_ckp}"
     fi
 
@@ -168,6 +170,7 @@ _run_trial() {
         --model_size "${MODEL_SIZE}"  \
         --model_count "${model_count}" \
         --no_gui                      \
+        ${SINE_FLAGS}                 \
         ${ckp_arg}                    \
         ${EXTRAS}
 

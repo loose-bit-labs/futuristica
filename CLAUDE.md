@@ -10,8 +10,9 @@ lib/          Python source — trainer.py, translate.py, metatrainer.py, model.
 tests/        pytest suite — test_trainer.py, test_translate.py (52 tests)
 etc/          local.conf.example
 images/       sample training images
-experiments/  designs.py (compare network designs), demo.py (write demo/nets.js), results/*.json
-demo/         live demo page; nets.js and the .jpg files are generated, do not edit them
+experiments/  designs.py (compare network designs), demo.py (write demo/nets.js),
+              settings.py (train every settings variation, write demo/compare/), results/*.json
+demo/         live demo page; nets.js, the .jpg files and compare/ are generated, do not edit them
 dox/          notes.md, experiments.md
 run/          timestamped output dirs created by run-training (last/ symlinks latest)
 ```
@@ -87,7 +88,7 @@ Reserved keys (prefixed `__`):
 - `__config__` — JSON string with `model_size`, `model_count`, `coding`, `mapping`, `colorspace`, `activation`, `omega`, `skip`, `four`, `loss_fn`, `size`
 - `__steps__`, `__best_loss__`, `__loss_ema__` — metatrainer accumulation counters
 
-`check_compat()` validates `model_size`, `model_count`, `coding`, `four`, `omega`, `skip` on load (missing `omega`/`skip` mean 1.0 and off) and raises `ValueError` on mismatch.
+`check_compat()` validates `model_size`, `model_count`, `coding`, `four`, `omega`, `skip` on load (missing `omega`/`skip` mean 1.0 and off, which is how older files were trained) and raises `ValueError` on mismatch.
 
 ### Auto-resume
 

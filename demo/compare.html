@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futuristica: what each setting does</title>
+<style>
+  :root { color-scheme: dark; --ink: #f1ead9; --dim: #a89f8c; --line: #3a3428; --hot: #ffb23e; --bg: #15120d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 1400px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; margin: 0 0 12px; }
+  h2 { margin: 40px 0 0; font-size: 22px; scroll-margin-top: 130px; }
+  p { max-width: 72ch; margin: 0 0 16px; }
+  a { color: var(--hot); }
+  .dim, figcaption { color: var(--dim); }
+  #bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center;
+         background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 0; }
+  #images { display: flex; flex-wrap: wrap; gap: 8px; }
+  #bar button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--line); padding: 8px 12px; min-height: 40px; cursor: pointer; }
+  #bar button:hover, #bar button:focus-visible { border-color: var(--hot); outline: none; }
+  #bar button[aria-pressed=true] { background: var(--hot); border-color: var(--hot); color: #15120d; }
+  label { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  input { accent-color: var(--hot); width: 180px; }
+  .versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 16px; }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; padding: 8px 0; }
+  figcaption b { color: var(--ink); }
+  .tile { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: #000; overflow: hidden;
+          cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .tile:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .tile img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .tile .original { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+  .tile::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; margin-left: -1px; background: var(--hot); }
+  .tile span { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #15120d; background: var(--hot); visibility: hidden; }
+  .tile[aria-pressed=true] .original { clip-path: none; }
+  .tile[aria-pressed=true]::after { display: none; }
+  .tile[aria-pressed=true] span { visibility: visible; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What each setting does</h1>
+  <p>Every picture here is drawn by a small network, trained with the default settings except for the one named.
+     <b>Drag across a picture</b> to slide the original in from the left. <b>Click a picture</b> to switch it to the
+     original and back.</p>
+  <p class="dim">512 x 512, 15,000 training steps unless noted, 16 wide, 4 hidden layers, one run each, so small differences can be luck.
+     dB measures how close the result is to the original; higher is better. <a href="index.html">Live demo</a></p>
+  <div id="bar">
+    <div id="images"></div>
+    <label>Original <input id="cut" type="range" min="0" max="100" value="25" aria-label="How much of the original to show"></label>
+  </div>
+  <div id="settings"></div>
+</main>
+<script src="compare/runs.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+class Tile {
+  constructor(version, page) {
+    this.version = version;
+    this.drawn = make("img", { className: "drawn", loading: "lazy", draggable: false });
+    this.original = make("img", { className: "original", loading: "lazy", draggable: false, alt: "" });
+    this.button = make("button", { className: "tile", type: "button" }, this.drawn, this.original, make("span", { textContent: "original" }));
+    this.caption = make("figcaption");
+    this.figure = make("figure", {}, this.button, this.caption);
+    this.press(false);
+    const b = this.button;
+    b.onpointerdown = e => { this.start = e.clientX; this.dragged = false; b.setPointerCapture(e.pointerId); };
+    b.onpointermove = e => {
+      if (this.start === undefined) return;
+      if (!this.dragged && Math.abs(e.clientX - this.start) < 5) return;
+      if (!this.dragged) { this.dragged = true; this.press(false); }
+      const box = b.getBoundingClientRect();
+      page.cut(100 * (e.clientX - box.left) / box.width);
+    };
+    b.onpointerup = b.onpointercancel = () => { this.start = undefined; };
+    b.onclick = () => { if (this.dragged) this.dragged = false; else this.press(!this.pressed); };
+  }
+  press(on) { this.pressed = on; this.button.setAttribute("aria-pressed", on); }
+  show(image) {
+    const run = this.version.runs[image];
+    this.press(false);
+    this.drawn.src = "compare/" + run.file;
+    this.original.src = "compare/" + image + ".webp";
+    this.drawn.alt = `${image}, ${this.version.label}. Press to see the original.`;
+    this.caption.replaceChildren(make("b", { textContent: this.version.label }),
+      ` ${run.failed ? "training blew up" : run.psnr.toFixed(1) + " dB"}, ${run.weights.toLocaleString()} weights`);
+    this.button.title = this.version.flags || "default settings";
+  }
+}
+
+class Page {
+  constructor() {
+    this.tiles = [];
+    for (const s of RUNS.settings) {
+      const tiles = s.versions.map(v => new Tile(v, this));
+      this.tiles.push(...tiles);
+      $("settings").append(make("section", {}, make("h2", { textContent: s.name }), make("p", { className: "dim", textContent: s.about }),
+        make("div", { className: "versions" }, ...tiles.map(t => t.figure))));
+    }
+    $("cut").oninput = () => this.cut(+$("cut").value);
+    this.cut(25);
+    this.show(RUNS.images[0]);
+  }
+  cut(percent) {
+    percent = Math.max(0, Math.min(100, percent));
+    document.documentElement.style.setProperty("--cut", percent + "%");
+    $("cut").value = percent;
+  }
+  show(image) {
+    $("images").replaceChildren(...RUNS.images.map(name => {
+      const b = make("button", { type: "button", textContent: name, onclick: () => this.show(name) });
+      b.setAttribute("aria-pressed", name === image);
+      return b;
+    }));
+    for (const t of this.tiles) t.show(image);
+  }
+}
+new Page();
+</script>
+</body>
+</html>

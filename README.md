@@ -12,7 +12,8 @@ Older [ShaderToy version](https://www.shadertoy.com/view/w3l3W4).
 ![A teapot drawn by a 3,329-weight network](demo/teapot.png)
 
 Open `demo/index.html` in a browser: a teapot you can turn and a few pictures, all drawn live by the networks,
-with buttons to copy each one into ShaderToy. What we tried and what worked is in
+with buttons to copy each one into ShaderToy. `demo/compare.html` shows what each training setting does to the
+picture, next to the original. What we tried and what worked is in
 [dox/experiments.md](dox/experiments.md).
 
 ## Quick start

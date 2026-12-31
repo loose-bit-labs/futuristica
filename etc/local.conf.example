@@ -30,8 +30,8 @@
 # model_size=16
 # model_count=4         # layers — more = sharper but heavier GLSL (mobile struggles >4)
 # coding=3
-# LEARNING_RATE=0.003
-# OMEGA=1               # hidden sine frequency; 30 = SIREN paper, trains faster
-# SKIP=1                # skip connections, small quality gain for free
+# LEARNING_RATE=0.001   # 0.003 suits OMEGA=1, but blows up omega 30 with 6+ layers
+# OMEGA=30              # hidden sine frequency
+# SKIP=1                # skip connections; 0 = off. Older checkpoints need OMEGA=1 SKIP=0
 # extras="--four"
 # ckp=""                # path to .npz to resume from, e.g. ckp="${BASE}/../zed.npz"

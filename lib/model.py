@@ -14,13 +14,13 @@ from activation import SineActivation
 #             requires siren_init() to be called after construction
 #   "tanh"  — smooth, better than relu for INRs but slower than sine
 #
-# omega — frequency of the hidden sine layers. 1.0 is what old weights use; 30.0 is
-#         the SIREN paper's setup, which trains faster but needs a lower learning rate.
-# skip  — add each hidden layer's input to its output. No extra weights.
+# omega — frequency of the hidden sine layers. 30.0 is the SIREN paper's setup and trains
+#         faster; weights saved before 2027 without an omega in their config used 1.0.
+# skip  — add each hidden layer's input to its output. No extra weights. Older weights: off.
 # dox/experiments.md compares them.
 class Neuralistica(torch.nn.Module):
     def __init__(self, input_size=16, output_size=3, hidden_size=16, hidden_count=4, activation="sine",
-                 omega=1.0, skip=False):
+                 omega=30.0, skip=True):
         super().__init__()
         self.activation = activation
         self.omega = omega
