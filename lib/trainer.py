@@ -1,6 +1,7 @@
 from datetime import datetime
 from PIL import Image
 import os
+import time
 
 import argparse
 import json
@@ -73,7 +74,6 @@ class Futuristica:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         Futuristica.LOG.info(f"Using device: {self.device}")
 
-        import time
         t0 = time.time()
 
         coords, colors = self.load_image(self.args.image)
@@ -90,8 +90,8 @@ class Futuristica:
         Futuristica.LOG.info(f"Runtime: {human} ({elapsed}s)")
 
 
-    def load_image(self, image_path):
-        size = self.args.size
+    def load_image(self, image_path, size=None):
+        size = size if size is not None else self.args.size
 
         img = Image.open(image_path).convert("RGB")
         img = img.resize((size, size))  # Resize to speed up training
@@ -129,14 +129,6 @@ class Futuristica:
                 torch.tensor(colors, dtype=torch.float32, device=self.device))
 
 
-    def load_image_at_size(self, image_path, size):
-        """Load image at an explicit size, ignoring self.args.size."""
-        orig = self.args.size
-        self.args.size = size
-        result = self.load_image(image_path)
-        self.args.size = orig
-        return result
-
     def train(self, coords, colors):
         if not self.args.progressive:
             return self.train_back(coords, colors)
@@ -170,6 +162,89 @@ class Futuristica:
         return model
 
 
+    def _init_model(self):
+        """Create a fresh model and load checkpoint weights if specified."""
+        model = self.create_model()
+        if self.args.checkpoint and '""' != self.args.checkpoint:
+            model = self.load_weights(model, self.args.checkpoint)
+        return model
+
+
+    def _build_coord_tensor(self, size):
+        """Build a positionally-encoded coordinate tensor on self.device."""
+        x = np.linspace(-1, 1, size)
+        y = np.linspace(-1, 1, size)
+        xx, yy = np.meshgrid(x, y)
+        inputs = np.stack((xx.flatten(), yy.flatten()), axis=1)
+        if self.args.coding > 0:
+            inputs = self.positional_encoding(inputs, L=self.args.coding, mapping=self.args.mapping)
+        return torch.from_numpy(inputs).float().to(self.device)
+
+
+    def _run_epoch_loop(self, model, optimizer, scheduler, loss_fn,
+                        coords, colors, stage_epochs, total_epochs, start_epoch=0):
+        """Inner training loop shared by train_back and train_progressive.
+
+        Returns (best_model_on_cpu, plateau_hit).
+        best_model is None only if stage_epochs == 0.
+        """
+        best_model      = None
+        best_loss       = float('inf')
+        imaged_last     = 0
+        imaged_too_soon = 50000
+        use_sine        = self.args.activation == "sine"
+        plateau         = self.args.plateau
+        no_improve      = 0
+        n_pixels        = coords.shape[0]
+        batch           = min(self.args.batch, n_pixels)
+
+        for i in range(stage_epochs):
+            epoch = start_epoch + i
+            idx   = torch.randperm(n_pixels, device=self.device)[:batch]
+            optimizer.zero_grad()
+            predictions = model(coords[idx])
+            if use_sine:
+                predictions = (predictions + 1.0) / 2.0
+            loss = loss_fn(predictions, colors[idx])
+            loss.backward()
+            optimizer.step()
+            scheduler.step()
+
+            if epoch % 100 != 0:
+                continue
+
+            loss_v = loss.item()
+            self.loss_history.append(loss_v)
+
+            if loss_v < best_loss:
+                best_loss  = loss_v
+                no_improve = 0
+                best_model = self.create_model(first=False)
+                best_model.load_state_dict(model.state_dict())
+                best_model.cpu()
+                self.loss_bests.append(best_loss)
+                if imaged_last == 0 or epoch - imaged_last > imaged_too_soon:
+                    self.generate_image(model, self.args.generated, True)
+                    self.export_weights(model, self.args.weights)
+                    imaged_last = epoch
+                    self.update_plot(epoch)
+            else:
+                no_improve += 1
+                if plateau and no_improve >= plateau:
+                    Futuristica.LOG.info(f"Epoch {epoch}: plateau after {plateau} epochs, stopping")
+                    return best_model, True
+
+            if epoch % 1000 == 0:
+                lr = scheduler.get_last_lr()[0]
+                self.update_plot(epoch)
+                Futuristica.LOG.info(
+                    f"Epoch {epoch}[{int(epoch * 100 / total_epochs)}%]: "
+                    f"Loss: {loss_v:.6f} vs ({best_loss:.6f}), LR:{lr:.6e}"
+                )
+
+        return best_model, False
+
+
     def get_loss_function(self, key=None):
         loss_fns = {
             "mse":           torch.nn.MSELoss,
@@ -189,158 +264,47 @@ class Futuristica:
 
     def train_progressive(self, stages, total_epochs):
         """Train with coarse-to-fine resolution stages, single continuous optimizer."""
-        model = self.create_model()
-        if self.args.checkpoint and '""' != self.args.checkpoint:
-            model = self.load_weights(model, self.args.checkpoint)
-
+        model     = self._init_model()
         loss_fn   = self.get_loss_function(self.args.loss_fn)()
         optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
         scheduler = lr_scheduler.CosineAnnealingLR(optimizer, T_max=total_epochs, eta_min=1e-6)
+        Futuristica.LOG.info(f"Progressive training: {[s[1] for s in stages]} -> {total_epochs} total epochs")
 
-        best_model  = None
-        best_loss   = float('inf')
-        imaged_last = 0
-        imaged_too_soon = 50000
-        use_sine    = self.args.activation == "sine"
-        plateau     = self.args.plateau
-        no_improve  = 0
-
-        epoch = 0
+        epoch      = 0
+        best_model = None
         for frac, size in stages:
-            stage_epochs = int(total_epochs * frac)
-            coords, colors = self.load_image_at_size(self.args.image, size)
-            n_pixels = coords.shape[0]
-            batch    = min(self.args.batch, n_pixels)
-            best_loss   = float('inf')
-            best_model  = None
-            imaged_last = 0
-            no_improve  = 0
+            stage_epochs   = int(total_epochs * frac)
+            coords, colors = self.load_image(self.args.image, size)
             Futuristica.LOG.info(f"Progressive stage: size={size}, epochs={stage_epochs}")
 
-            for _ in range(stage_epochs):
-                idx = torch.randperm(n_pixels, device=self.device)[:batch]
-                optimizer.zero_grad()
-                predictions = model(coords[idx])
-                if use_sine:
-                    predictions = (predictions + 1.0) / 2.0
-                loss = loss_fn(predictions, colors[idx])
-                loss.backward()
-                optimizer.step()
-                scheduler.step()
+            best_model, plateau_hit = self._run_epoch_loop(
+                model, optimizer, scheduler, loss_fn,
+                coords, colors, stage_epochs, total_epochs, start_epoch=epoch,
+            )
+            epoch += stage_epochs
+            if plateau_hit:
+                break
 
-                # sync to CPU every 100 steps — avoids per-step GPU stall
-                if epoch % 100 != 0:
-                    epoch += 1
-                    continue
-
-                loss_v = loss.item()
-                self.loss_history.append(loss_v)
-
-                if loss_v < best_loss:
-                    best_loss  = loss_v
-                    no_improve = 0
-                    best_model = self.create_model(first=False)
-                    best_model.load_state_dict(model.state_dict())
-                    best_model.cpu()
-                    self.loss_bests.append(best_loss)
-                    if imaged_last == 0 or epoch - imaged_last > imaged_too_soon:
-                        self.generate_image(model, self.args.generated, True)
-                        self.export_weights(model, self.args.weights)
-                        imaged_last = epoch
-                        self.update_plot(epoch)
-                else:
-                    no_improve += 1
-                    if plateau and no_improve >= plateau:
-                        Futuristica.LOG.info(f"Epoch {epoch}: plateau, stopping")
-                        best_model.to(self.device)
-                        return best_model
-
-                if epoch % 1000 == 0:
-                    lr = scheduler.get_last_lr()[0]
-                    self.update_plot(epoch)
-                    Futuristica.LOG.info(f"Epoch {epoch}[{int(epoch*100/total_epochs)}%]: Loss: {loss_v:.6f} vs ({best_loss:.6f}), LR:{lr:.6e}")
-
-                epoch += 1
-
-        Futuristica.LOG.info(f"Training complete: {best_loss:.6f}")
+        Futuristica.LOG.info(f"Training complete: {self.loss_bests[-1]:.6f}" if self.loss_bests else "Training complete")
         best_model.to(self.device)
         return best_model
 
+
     def train_back(self, coords, colors):
-        model = self.create_model()
-
-        if self.args.checkpoint and '""' != self.args.checkpoint:
-            model = self.load_weights(model, self.args.checkpoint)
-
-        best_model      = None
-        best_loss       = float('inf')
-        imaged_last     = 0
-        imaged_too_soon = 50000  # minimum epochs between checkpoint images
+        model  = self._init_model()
+        epochs = 5000 * self.args.training
+        Futuristica.LOG.info(f"Training for 5k x {self.args.training} (minutes) -> {epochs}")
 
         loss_fn   = self.get_loss_function(self.args.loss_fn)()
         optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-        epochs    = 5000 * self.args.training
-
         # Cosine annealing over the full run — starts warm, cools to near-zero.
-        # Previously T_max was 100 — cycled thousands of times, effectively useless.
         scheduler = lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-6)
 
-        Futuristica.LOG.info(f"Training for 5k x {self.args.training} (minutes) -> {epochs}")
-
-        # SIREN outputs [-1,1]; colour targets are [0,1] — remap before loss.
-        use_sine  = self.args.activation == "sine"
-        n_pixels  = coords.shape[0]
-        batch     = min(self.args.batch, n_pixels)  # clamp to dataset size
-        plateau   = self.args.plateau
-        no_improve = 0
-
-        for epoch in range(epochs):
-            # random minibatch each step
-            idx = torch.randperm(n_pixels, device=self.device)[:batch]
-            batch_coords = coords[idx]
-            batch_colors = colors[idx]
-
-            optimizer.zero_grad()
-            predictions = model(batch_coords)
-            if use_sine:
-                predictions = (predictions + 1.0) / 2.0
-            loss = loss_fn(predictions, batch_colors)
-            loss.backward()
-            optimizer.step()
-            scheduler.step()
-
-            # sync to CPU every 100 steps — avoids per-step GPU stall
-            if epoch % 100 != 0:
-                continue
-
-            loss_v = loss.item()
-            self.loss_history.append(loss_v)
-            now = f"Epoch {epoch}[{int(epoch * 100 / epochs)}%]"
-
-            if loss_v < best_loss:
-                best_loss  = loss_v
-                no_improve = 0
-                best_model = self.create_model(first=False)
-                best_model.load_state_dict(model.state_dict())
-                best_model.cpu()
-                self.loss_bests.append(best_loss)
-                if imaged_last == 0 or epoch - imaged_last > imaged_too_soon:
-                    self.generate_image(model, self.args.generated, True)
-                    self.export_weights(model, self.args.weights)
-                    imaged_last = epoch
-                    self.update_plot(epoch)
-            else:
-                no_improve += 1
-                if plateau and no_improve >= plateau:
-                    Futuristica.LOG.info(f"{now}: plateau after {plateau} epochs, stopping")
-                    break
-
-            if epoch % 1000 == 0:
-                lr = scheduler.get_last_lr()[0]
-                self.update_plot(epoch)
-                Futuristica.LOG.info(f"{now}: Loss: {loss_v:.6f} vs ({best_loss:.6f}), LR:{lr:.6e}")
-
-        Futuristica.LOG.info(f"Training complete: {best_loss:.6f}")
+        best_model, _ = self._run_epoch_loop(
+            model, optimizer, scheduler, loss_fn,
+            coords, colors, epochs, epochs,
+        )
+        Futuristica.LOG.info(f"Training complete: {self.loss_bests[-1]:.6f}" if self.loss_bests else "Training complete")
         best_model.to(self.device)
         return best_model
 
@@ -406,27 +370,8 @@ class Futuristica:
     def generate_image(self, model, filename = "generated_image.png", timestamp = False):
         size = self.args.size
 
-        x_coords = np.linspace(-1, 1, size)
-        y_coords = np.linspace(-1, 1, size)
-        x_grid, y_grid = np.meshgrid(x_coords, y_coords)
-
-        # Flatten the input coordinates
-        inputs = np.stack((x_grid.flatten(), y_grid.flatten()), axis=1)
-
-        if self.args.coding > 0:
-            inputs = self.positional_encoding(inputs, L=self.args.coding, mapping=self.args.mapping)
-
-        # Convert inputs to PyTorch tensor
-        inputs_tensor = torch.from_numpy(inputs).float()
-
-        # Move the model to the GPU (if available)
         model.to(self.device)
-
-        # Move the input tensor to the GPU
-        inputs_tensor = inputs_tensor.to(self.device)
-
-        # Pass inputs through the model
-        outputs = model(inputs_tensor)
+        outputs = model(self._build_coord_tensor(size))
 
         # Reshape and normalize the output.
         # relu/tanh networks use Sigmoid so output is already [0,1].
@@ -435,12 +380,13 @@ class Futuristica:
         if self.args.activation == "sine":
             raw = (raw + 1.0) / 2.0  # [-1,1] -> [0,1]
         raw = np.clip(raw, 0.0, 1.0)
-        outputs = raw * 255
 
         if "ycbcr" == self.args.colorspace:
-            outputs = self.ycbcr_to_rgb(outputs);
+            raw = self.ycbcr_to_rgb(raw)
         elif "yuv" == self.args.colorspace:
-            outputs = self.yuv_to_rgb(outputs);
+            raw = self.yuv_to_rgb(raw)
+
+        outputs = raw * 255
 
         if self.args.four:
             outputs = self.ten_four(outputs, False)
@@ -476,30 +422,17 @@ class Futuristica:
         ) / 255.0  # (H, W, 3)
 
         # reconstruct via the model
-        x = np.linspace(-1, 1, size)
-        y = np.linspace(-1, 1, size)
-        xx, yy = np.meshgrid(x, y)
-        inputs = np.stack((xx.flatten(), yy.flatten()), axis=1)
-        if self.args.coding > 0:
-            inputs = self.positional_encoding(inputs, L=self.args.coding, mapping=self.args.mapping)
-
         with torch.no_grad():
-            t = torch.from_numpy(inputs).float().to(self.device)
-            out = model(t)
+            out = model(self._build_coord_tensor(size))
             if self.args.activation == "sine":
                 out = (out + 1.0) / 2.0
             raw = np.clip(out.cpu().numpy().reshape(size, size, -1), 0.0, 1.0)
 
         # convert back to RGB [0,1], preserving extra channels (e.g. alpha from --four)
-        alpha = raw[..., 3:] if raw.shape[-1] > 3 else None
         if self.args.colorspace == "ycbcr":
-            raw = np.clip(np.dot(raw[..., :3],
-                [[1, 0, 1.402], [1, -0.344136, -0.714136], [1, 1.772, 0]]), 0, 1)
+            raw = self.ycbcr_to_rgb(raw)
         elif self.args.colorspace == "yuv":
-            raw = np.clip(np.dot(raw[..., :3],
-                [[1, 0, 1.13983], [1, -0.39465, -0.58060], [1, 2.03211, 0]]), 0, 1)
-        if alpha is not None:
-            raw = np.concatenate([raw, alpha], axis=-1)
+            raw = self.yuv_to_rgb(raw)
 
         if self.args.four:
             rgb = raw[..., :3]
@@ -637,42 +570,49 @@ class Futuristica:
 
 
     def rgb_to_ycbcr(self, img_data):
-        return np.clip(
-            np.dot(img_data[:, :, :3], [
-                [ 0.299,     0.587,     0.114],
-                [-0.168736, -0.331264,  0.5],
-                [ 0.5,      -0.418688, -0.081312]
-            ]), 0, 1
-        )
+        # Standard BT.601 RGB→YCbCr.  Cb and Cr are shifted +0.5 so all
+        # three channels land in [0,1] — the model can then represent the
+        # full chroma range without any clipping loss.
+        ycbcr = np.dot(img_data[:, :, :3], [
+            [ 0.299,    -0.168736,  0.5     ],
+            [ 0.587,    -0.331264, -0.418688],
+            [ 0.114,     0.5,      -0.081312],
+        ])
+        ycbcr[..., 1:] += 0.5   # shift Cb, Cr: [-0.5,0.5] → [0,1]
+        return np.clip(ycbcr, 0, 1)
 
     def ycbcr_to_rgb(self, img_data):
-        transformation_matrix = np.array([[1, 0, 1.402], [1, -0.344136, -0.714136], [1, 1.772, 0]])
-        rgb_data = np.clip(np.dot(img_data[..., :3], transformation_matrix), 0, 255)
+        # Inverse of rgb_to_ycbcr.  Expects [0,1] input with shifted Cb/Cr.
+        ycbcr = img_data[..., :3].astype(np.float64)
+        ycbcr[..., 1:] -= 0.5   # un-shift Cb, Cr back to [-0.5,0.5]
+        rgb = np.clip(np.dot(ycbcr, [
+            [1,      1,         1    ],
+            [0,     -0.344136,  1.772],
+            [1.402, -0.714136,  0    ],
+        ]), 0, 1)
         if img_data.shape[-1] == 4:
-            rgb_data = np.concatenate((rgb_data, img_data[..., 3:]), axis=-1)
-        return rgb_data
-
+            rgb = np.concatenate((rgb, img_data[..., 3:]), axis=-1)
+        return rgb
 
     def rgb_to_yuv(self, img_data):
-        return np.clip(
-            np.dot(img_data[:, :, :3], [
-                [0.299, 0.587, 0.114],
-                [-0.14713, -0.28886, 0.436],
-                [0.615, -0.51499, -0.10001]
-            ]),
-            0, 1
-        )
-
+        # Standard BT.601 RGB→YUV.  U and V shifted +0.5 to [0,1].
+        yuv = np.dot(img_data[:, :, :3], [
+            [ 0.299,    -0.14713,  0.615  ],
+            [ 0.587,    -0.28886, -0.51499],
+            [ 0.114,     0.436,   -0.10001],
+        ])
+        yuv[..., 1:] += 0.5   # shift U, V: [~-0.5,~0.5] → [~0,~1]
+        return np.clip(yuv, 0, 1)
 
     def yuv_to_rgb(self, img_data):
-        return np.clip(
-            np.dot(img_data, [
-                [1, 0, 1.13983],
-                [1, -0.39465, -0.58060],
-                [1, 2.03211, 0]
-            ]),
-            0, 255
-        )
+        # Inverse of rgb_to_yuv.  Expects [0,1] input with shifted U/V.
+        yuv = img_data[..., :3].astype(np.float64)
+        yuv[..., 1:] -= 0.5   # un-shift U, V
+        return np.clip(np.dot(yuv, [
+            [1,       1,        1     ],
+            [0,      -0.39465,  2.03211],
+            [1.13983,-0.58060,  0     ],
+        ]), 0, 1)
 
 
     def create_plot(self):

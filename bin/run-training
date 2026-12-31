@@ -99,7 +99,7 @@ _run_training_main() {
 
 	ls -lathr ./*.*
 	echo "output is in ${PWD}"
-	cp -i weights.npz "${BASE}/../zed.npz"
+	#cp -i weights.npz "${BASE}/../zed.npz"
 }
 
 _run_training_main ${*}
