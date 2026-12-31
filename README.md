@@ -14,6 +14,13 @@ pip install -r requirements.txt
 bin/run-training images/lenna.png
 ```
 
+On an AMD card, install the ROCm build of torch first. Plain `torch` is the NVIDIA build, and
+without an NVIDIA card it trains on the CPU:
+
+```bash
+pip install --upgrade --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/rocm7.2
+```
+
 Output lands in `run/training-TIMESTAMP/`. The latest run is symlinked as `last/`.
 
 ## Training examples
