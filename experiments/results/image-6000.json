@@ -1,0 +1,228 @@
+{
+  "task": "image",
+  "unit": "PSNR dB",
+  "steps": 6000,
+  "seeds": 3,
+  "designs": {
+    "current": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.01,
+      "mean": 22.8728,
+      "seed_spread": 1.1958,
+      "subjects": {
+        "lenna.png": 29.1848,
+        "sunflowers.png": 21.3139,
+        "city-2-00024.png": 18.1198
+      },
+      "by_rate": {
+        "0.001": 20.6482,
+        "0.003": 21.9973,
+        "0.01": 22.8728,
+        "0.03": 20.7048
+      },
+      "seconds": 29.0
+    },
+    "omega30": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.003,
+      "mean": 23.2489,
+      "seed_spread": 1.1099,
+      "subjects": {
+        "lenna.png": 29.6938,
+        "sunflowers.png": 21.5337,
+        "city-2-00024.png": 18.5191
+      },
+      "by_rate": {
+        "0.001": 23.1643,
+        "0.003": 23.2489,
+        "0.01": 15.1284,
+        "0.03": 15.1284
+      },
+      "seconds": 28.9
+    },
+    "skip": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.003,
+      "mean": 23.3611,
+      "seed_spread": 0.3185,
+      "subjects": {
+        "lenna.png": 30.1806,
+        "sunflowers.png": 21.3485,
+        "city-2-00024.png": 18.5541
+      },
+      "by_rate": {
+        "0.001": 22.9684,
+        "0.003": 23.3611,
+        "0.01": 15.1287,
+        "0.03": 15.1286
+      },
+      "seconds": 31.8
+    },
+    "learned": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.003,
+      "mean": 23.1653,
+      "seed_spread": 0.5735,
+      "subjects": {
+        "lenna.png": 29.6235,
+        "sunflowers.png": 21.4701,
+        "city-2-00024.png": 18.4021
+      },
+      "by_rate": {
+        "0.001": 23.1361,
+        "0.003": 23.1653,
+        "0.01": 15.1284,
+        "0.03": 15.1284
+      },
+      "seconds": 34.9
+    },
+    "finer": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.003,
+      "mean": 22.7487,
+      "seed_spread": 0.9765,
+      "subjects": {
+        "lenna.png": 29.3954,
+        "sunflowers.png": 20.8811,
+        "city-2-00024.png": 17.9695
+      },
+      "by_rate": {
+        "0.001": 22.2716,
+        "0.003": 22.7487,
+        "0.01": 15.1284,
+        "0.03": 15.1284
+      },
+      "seconds": 43.2
+    },
+    "multiply": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1603,
+      "rate": 0.01,
+      "mean": 23.3264,
+      "seed_spread": 0.2265,
+      "subjects": {
+        "lenna.png": 30.1066,
+        "sunflowers.png": 21.1883,
+        "city-2-00024.png": 18.6842
+      },
+      "by_rate": {
+        "0.001": 22.7835,
+        "0.003": 23.0268,
+        "0.01": 23.3264,
+        "0.03": 23.1427
+      },
+      "seconds": 50.7
+    },
+    "blocks": {
+      "width": 32,
+      "depth": 5,
+      "weights": 1443,
+      "rate": 0.003,
+      "mean": 23.3589,
+      "seed_spread": 0.627,
+      "subjects": {
+        "lenna.png": 29.9283,
+        "sunflowers.png": 21.6215,
+        "city-2-00024.png": 18.5267
+      },
+      "by_rate": {
+        "0.001": 22.9783,
+        "0.003": 23.3589,
+        "0.01": 15.1285,
+        "0.03": 15.1284
+      },
+      "seconds": 81.6
+    },
+    "skip+learned": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.003,
+      "mean": 23.2411,
+      "seed_spread": 0.2063,
+      "subjects": {
+        "lenna.png": 29.9636,
+        "sunflowers.png": 21.2495,
+        "city-2-00024.png": 18.5101
+      },
+      "by_rate": {
+        "0.001": 22.9906,
+        "0.003": 23.2411,
+        "0.01": 15.1311,
+        "0.03": 15.1285
+      },
+      "seconds": 38.2
+    },
+    "skip+finer": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.001,
+      "mean": 22.3202,
+      "seed_spread": 0.9822,
+      "subjects": {
+        "lenna.png": 28.7017,
+        "sunflowers.png": 20.4951,
+        "city-2-00024.png": 17.7638
+      },
+      "by_rate": {
+        "0.001": 22.3202,
+        "0.003": 20.7689,
+        "0.01": 15.1286,
+        "0.03": 15.1286
+      },
+      "seconds": 46.1
+    },
+    "blocks+skip": {
+      "width": 32,
+      "depth": 5,
+      "weights": 1443,
+      "rate": 0.003,
+      "mean": 23.0219,
+      "seed_spread": 0.5379,
+      "subjects": {
+        "lenna.png": 29.5878,
+        "sunflowers.png": 21.0594,
+        "city-2-00024.png": 18.4183
+      },
+      "by_rate": {
+        "0.001": 22.7004,
+        "0.003": 23.0219,
+        "0.01": 15.1291,
+        "0.03": 15.1289
+      },
+      "seconds": 92.9
+    },
+    "blocks+skip+learned": {
+      "width": 32,
+      "depth": 5,
+      "weights": 1443,
+      "rate": 0.003,
+      "mean": 23.0587,
+      "seed_spread": 0.1639,
+      "subjects": {
+        "lenna.png": 29.629,
+        "sunflowers.png": 21.1492,
+        "city-2-00024.png": 18.3978
+      },
+      "by_rate": {
+        "0.001": 22.6939,
+        "0.003": 23.0587,
+        "0.01": 15.1354,
+        "0.03": 15.1324
+      },
+      "seconds": 114.3
+    }
+  }
+}

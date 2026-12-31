@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futuristica: tiny networks, live in your GPU</title>
+<style>
+  :root { color-scheme: dark; --ink: #f1ead9; --dim: #a89f8c; --line: #3a3428; --hot: #ffb23e; --bg: #15120d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: clamp(28px, 6vw, 52px); line-height: 1.05; margin: 0 0 12px; }
+  h2 { margin: 48px 0 8px; font-size: 22px; }
+  p { max-width: 68ch; margin: 0 0 16px; }
+  a { color: var(--hot); }
+  .dim, figcaption { color: var(--dim); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--line); padding: 8px 12px; min-height: 40px; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: var(--hot); outline: none; }
+  button[aria-pressed=true] { background: var(--hot); border-color: var(--hot); color: #15120d; }
+  canvas, img { display: block; width: 100%; background: #000; }
+  #solid canvas { aspect-ratio: 16 / 9; touch-action: pan-y; cursor: grab; }
+  #flat { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  #flat canvas, #flat img { aspect-ratio: 1; }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; padding: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A teapot made of sines</h1>
+  <p>Everything below except the original pictures is drawn live by a neural network small enough to paste into a
+     shader. There is no mesh and there are no textures.</p>
+  <p id="error" role="alert"></p>
+
+  <section id="solid">
+    <div class="bar" id="solid-subjects"></div>
+    <div class="bar" id="solid-designs"></div>
+    <canvas id="solid-canvas" aria-label="A 3D shape drawn by a neural network. Drag to turn it."></canvas>
+    <p class="dim" id="solid-note"></p>
+    <button id="solid-copy">Copy for ShaderToy</button>
+  </section>
+
+  <h2>Pictures</h2>
+  <p>The same idea in 2D: each network turns a position into a colour.</p>
+  <div class="bar" id="flat-subjects"></div>
+  <div id="flat"></div>
+
+  <h2>How it works</h2>
+  <p>Each network is a few layers of <code>sin(matrix * input + offset)</code>, trained in PyTorch and written out as
+     GLSL. The 3D ones answer one question, "how far is the nearest surface from here?", and the shader steps along
+     each view ray by that distance until it arrives.</p>
+  <p><a href="https://github.com/loose-bit-labs/futuristica">Code and experiments</a></p>
+</main>
+<script src="nets.js"></script>
+<script>
+// Shared by this page and the ShaderToy export. TURN is the camera angle, in radians.
+const MARCH = `
+vec3 normalAt(vec3 p) {
+    vec2 e = vec2(1, -1) * .004;
+    return normalize(e.xyy * nn(p + e.xyy) + e.yyx * nn(p + e.yyx) + e.yxy * nn(p + e.yxy) + e.xxx * nn(p + e.xxx));
+}
+vec3 scene(vec2 uv, vec2 turn) {
+    float cy = cos(turn.y), sy = sin(turn.y);
+    vec3 eye = 3.2 * vec3(cy * sin(turn.x), sy, cy * cos(turn.x));
+    vec3 f = -normalize(eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f);
+    vec3 d = normalize(f * 3.4 + r * uv.x + u * uv.y);
+    vec3 back = mix(vec3(.10, .085, .06), vec3(.22, .17, .10), smoothstep(-1., 1., uv.y));
+    // The network only knows the cube from -1 to 1, so start and stop there.
+    vec3 a = (-1. - eye) / d, b = (1. - eye) / d, lo = min(a, b), hi = max(a, b);
+    float t = max(max(lo.x, lo.y), lo.z), end = min(min(hi.x, hi.y), hi.z);
+    if (t > end) return back;
+    for (int i = 0; i < 72; i++) {
+        float h = nn(eye + d * t);
+        if (h < .002) {
+            vec3 p = eye + d * t, n = normalAt(p), l = normalize(vec3(.6, .9, .5) + u * .2 - f * .5);
+            float light = max(dot(n, l), 0.), shine = pow(max(dot(n, normalize(l - d)), 0.), 50.);
+            float rim = pow(1. - max(dot(n, -d), 0.), 3.);
+            vec3 c = vec3(1., .62, .20) * (.16 + .85 * light + .15 * (n.y * .5 + .5)) + shine * .6 + rim * vec3(.25, .35, .5);
+            return pow(c, vec3(.85));
+        }
+        t += h * .8;
+        if (t > end) break;
+    }
+    return back;
+}
+`;
+const TOY = {
+  image: glsl => glsl + `
+void mainImage(out vec4 o, in vec2 at) {
+    vec2 p = (2. * at - iResolution.xy) / iResolution.y;
+    o = vec4(abs(p.x) < 1. ? nn(vec2(p.x, -p.y)) : vec3(0), 1);
+}
+`,
+  sdf: glsl => glsl + MARCH + `
+void mainImage(out vec4 o, in vec2 at) {
+    vec2 uv = (2. * at - iResolution.xy) / iResolution.y;
+    o = vec4(scene(uv, vec2(iTime * .5, .45)), 1);
+}
+`};
+const MAIN = {
+  image: "uniform vec2 size, turn; out vec4 o; void main() { vec2 p = 2. * gl_FragCoord.xy / size - 1.; o = vec4(nn(vec2(p.x, -p.y)), 1); }",
+  sdf: "uniform vec2 size, turn; out vec4 o; void main() { o = vec4(scene((2. * gl_FragCoord.xy - size) / size.y, turn), 1); }"
+};
+
+class Painter {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true });
+    if (!this.gl) throw new Error("This page needs WebGL 2, which this browser or device does not offer.");
+  }
+  load(net) {
+    const gl = this.gl, program = gl.createProgram();
+    const add = (type, text) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, "#version 300 es\nprecision highp float;\n" + text);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("Shader failed: " + gl.getShaderInfoLog(s));
+      gl.attachShader(program, s);
+    };
+    add(gl.VERTEX_SHADER, "void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0, 1); }");
+    add(gl.FRAGMENT_SHADER, net.glsl + (net.task === "sdf" ? MARCH : "") + MAIN[net.task]);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("Shader failed: " + gl.getProgramInfoLog(program));
+    if (this.program) gl.deleteProgram(this.program);
+    this.program = program;
+    gl.useProgram(program);
+  }
+  draw(turn = [0, 0]) {
+    const gl = this.gl, c = this.canvas;
+    gl.viewport(0, 0, c.width, c.height);
+    gl.uniform2f(gl.getUniformLocation(this.program, "size"), c.width, c.height);
+    gl.uniform2f(gl.getUniformLocation(this.program, "turn"), ...turn);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+}
+
+const LABELS = { current: "original design", skip: "skip connections", "skip-large": "skip connections, bigger", blocks: "mat4 blocks",
+                 omega30: "omega 30 everywhere", "city-2-00024": "city" };
+const label = name => LABELS[name] || name;
+const $ = id => document.getElementById(id);
+const unique = list => [...new Set(list)];
+const fail = e => { $("error").textContent = e.message; console.error(e); };
+
+function choices(box, names, picked, choose) {
+  box.replaceChildren(...names.map(name => {
+    const b = document.createElement("button");
+    b.textContent = label(name);
+    b.setAttribute("aria-pressed", name === picked);
+    b.onclick = () => choose(name);
+    return b;
+  }));
+}
+
+async function copy(button, net) {
+  try { await navigator.clipboard.writeText(TOY[net.task](net.glsl)); button.textContent = "Copied"; }
+  catch { button.textContent = "Copy was blocked by the browser"; }
+  setTimeout(() => button.textContent = "Copy for ShaderToy", 2000);
+}
+
+class Solid {
+  constructor() {
+    this.nets = NETS.filter(n => n.task === "sdf");
+    this.subject = this.nets.some(n => n.subject === "teapot") ? "teapot" : this.nets[0].subject;
+    this.design = this.nets[0].design;
+    this.turn = [.6, .45];
+    this.spin = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.canvas = $("solid-canvas");
+    this.painter = new Painter(this.canvas);
+    this.scale = 1;
+    this.visible = true;
+    new IntersectionObserver(e => { this.visible = e[0].isIntersecting; this.wake(); }).observe(this.canvas);
+    this.canvas.onpointerdown = e => { this.spin = false; this.at = [e.clientX, e.clientY]; this.canvas.setPointerCapture(e.pointerId); };
+    this.canvas.onpointermove = e => {
+      if (!this.at) return;
+      this.turn[0] -= (e.clientX - this.at[0]) * .008;
+      this.turn[1] = Math.max(-1.4, Math.min(1.4, this.turn[1] + (e.clientY - this.at[1]) * .008));
+      this.at = [e.clientX, e.clientY];
+      this.wake();
+    };
+    this.canvas.onpointerup = this.canvas.onpointercancel = () => this.at = null;
+    addEventListener("resize", () => this.wake());
+    $("solid-copy").onclick = () => copy($("solid-copy"), this.net);
+    this.show();
+  }
+  show() {
+    this.net = this.nets.find(n => n.subject === this.subject && n.design === this.design);
+    choices($("solid-subjects"), unique(this.nets.map(n => n.subject)), this.subject, s => { this.subject = s; this.show(); });
+    choices($("solid-designs"), unique(this.nets.map(n => n.design)), this.design, d => { this.design = d; this.show(); });
+    $("solid-note").textContent = `${this.net.weights.toLocaleString()} weights. Drag to turn it.`;
+    try { this.painter.load(this.net); this.wake(); } catch (e) { fail(e); }
+  }
+  wake() { this.frame ??= requestAnimationFrame(t => this.tick(t)); }
+  tick(now) {
+    this.frame = null;
+    if (!this.visible) { this.last = null; return; }
+    const gap = this.last ? now - this.last : 16;
+    this.last = this.spin ? now : null;
+    // Drop resolution on slow GPUs until it keeps up.
+    this.slow = gap > 40 ? (this.slow || 0) + 1 : 0;
+    if (this.slow > 8 && this.scale > .3) { this.scale *= .75; this.slow = 0; }
+    if (this.spin) this.turn[0] += Math.min(gap, 100) * .0005;
+    const w = Math.round(Math.min(this.canvas.clientWidth * devicePixelRatio, 1280) * this.scale), h = Math.round(w * 9 / 16);
+    if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = h; }
+    this.painter.draw(this.turn);
+    if (this.spin) this.wake();
+  }
+}
+
+class Flat {
+  constructor() {
+    this.nets = NETS.filter(n => n.task === "image");
+    this.subject = this.nets[0].subject;
+    this.painters = unique(this.nets.map(n => n.design)).map(design => {
+      const figure = document.createElement("figure"), canvas = document.createElement("canvas");
+      const caption = document.createElement("figcaption"), button = document.createElement("button");
+      canvas.width = canvas.height = 512;
+      button.textContent = "Copy for ShaderToy";
+      figure.append(canvas, caption, button);
+      return { design, figure, canvas, caption, button, painter: new Painter(canvas) };
+    });
+    this.photo = document.createElement("img");
+    const original = document.createElement("figure"), caption = document.createElement("figcaption");
+    caption.textContent = "original, 256 x 256";
+    original.append(this.photo, caption);
+    $("flat").append(original, ...this.painters.map(p => p.figure));
+    this.show();
+  }
+  show() {
+    choices($("flat-subjects"), unique(this.nets.map(n => n.subject)), this.subject, s => { this.subject = s; this.show(); });
+    this.photo.src = this.subject + ".jpg";
+    this.photo.alt = "Original picture: " + label(this.subject);
+    for (const p of this.painters) {
+      const net = this.nets.find(n => n.subject === this.subject && n.design === p.design);
+      p.caption.textContent = `${label(p.design)}, ${net.weights.toLocaleString()} weights`;
+      p.canvas.setAttribute("aria-label", `${label(this.subject)} drawn by the ${label(p.design)} network`);
+      p.button.onclick = () => copy(p.button, net);
+      try { p.painter.load(net); p.painter.draw(); } catch (e) { fail(e); }
+    }
+  }
+}
+
+try { new Solid(); new Flat(); } catch (e) { fail(e); }
+</script>
+</body>
+</html>

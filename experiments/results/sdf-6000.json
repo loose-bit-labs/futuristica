@@ -1,0 +1,236 @@
+{
+  "task": "sdf",
+  "unit": "IoU",
+  "steps": 6000,
+  "seeds": 3,
+  "designs": {
+    "current": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.03,
+      "mean": 0.9672,
+      "seed_spread": 0.0045,
+      "subjects": {
+        "blob": 0.9731,
+        "teapot": 0.9613
+      },
+      "by_rate": {
+        "0.001": 0.9055,
+        "0.003": 0.9321,
+        "0.01": 0.9579,
+        "0.03": 0.9672
+      },
+      "seconds": 22.8
+    },
+    "omega30": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.9804,
+      "seed_spread": 0.0034,
+      "subjects": {
+        "blob": 0.9858,
+        "teapot": 0.975
+      },
+      "by_rate": {
+        "0.001": 0.9778,
+        "0.003": 0.9804,
+        "0.01": 0.0,
+        "0.03": 0.0
+      },
+      "seconds": 22.6
+    },
+    "skip": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.9824,
+      "seed_spread": 0.0036,
+      "subjects": {
+        "blob": 0.9869,
+        "teapot": 0.978
+      },
+      "by_rate": {
+        "0.001": 0.9789,
+        "0.003": 0.9824,
+        "0.01": 0.001,
+        "0.03": 0.0
+      },
+      "seconds": 23.9
+    },
+    "learned": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.9808,
+      "seed_spread": 0.0036,
+      "subjects": {
+        "blob": 0.9872,
+        "teapot": 0.9745
+      },
+      "by_rate": {
+        "0.001": 0.9769,
+        "0.003": 0.9808,
+        "0.01": 0.0748,
+        "0.03": 0.0
+      },
+      "seconds": 26.5
+    },
+    "finer": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.9801,
+      "seed_spread": 0.003,
+      "subjects": {
+        "blob": 0.9836,
+        "teapot": 0.9766
+      },
+      "by_rate": {
+        "0.001": 0.9775,
+        "0.003": 0.9801,
+        "0.01": 0.0,
+        "0.03": 0.0
+      },
+      "seconds": 30.0
+    },
+    "multiply": {
+      "width": 16,
+      "depth": 3,
+      "weights": 1089,
+      "rate": 0.01,
+      "mean": 0.972,
+      "seed_spread": 0.0037,
+      "subjects": {
+        "blob": 0.979,
+        "teapot": 0.9649
+      },
+      "by_rate": {
+        "0.001": 0.9613,
+        "0.003": 0.968,
+        "0.01": 0.972,
+        "0.03": 0.0587
+      },
+      "seconds": 37.8
+    },
+    "blocks": {
+      "width": 32,
+      "depth": 5,
+      "weights": 961,
+      "rate": 0.003,
+      "mean": 0.9789,
+      "seed_spread": 0.0018,
+      "subjects": {
+        "blob": 0.9809,
+        "teapot": 0.9768
+      },
+      "by_rate": {
+        "0.001": 0.9769,
+        "0.003": 0.9789,
+        "0.01": 0.0829,
+        "0.03": 0.0
+      },
+      "seconds": 53.7
+    },
+    "skip+learned": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.9828,
+      "seed_spread": 0.0016,
+      "subjects": {
+        "blob": 0.9879,
+        "teapot": 0.9778
+      },
+      "by_rate": {
+        "0.001": 0.9798,
+        "0.003": 0.9828,
+        "0.01": 0.0216,
+        "0.03": 0.0009
+      },
+      "seconds": 28.1
+    },
+    "skip+finer": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.9814,
+      "seed_spread": 0.0055,
+      "subjects": {
+        "blob": 0.9836,
+        "teapot": 0.9791
+      },
+      "by_rate": {
+        "0.001": 0.9793,
+        "0.003": 0.9814,
+        "0.01": 0.0,
+        "0.03": 0.0
+      },
+      "seconds": 31.6
+    },
+    "blocks+skip": {
+      "width": 32,
+      "depth": 5,
+      "weights": 961,
+      "rate": 0.003,
+      "mean": 0.9815,
+      "seed_spread": 0.0027,
+      "subjects": {
+        "blob": 0.9852,
+        "teapot": 0.9778
+      },
+      "by_rate": {
+        "0.001": 0.9795,
+        "0.003": 0.9815,
+        "0.01": 0.0009,
+        "0.03": 0.0
+      },
+      "seconds": 59.3
+    },
+    "blocks+skip+learned": {
+      "width": 32,
+      "depth": 5,
+      "weights": 961,
+      "rate": 0.003,
+      "mean": 0.9819,
+      "seed_spread": 0.0019,
+      "subjects": {
+        "blob": 0.9852,
+        "teapot": 0.9785
+      },
+      "by_rate": {
+        "0.001": 0.9801,
+        "0.003": 0.9819,
+        "0.01": 0.0086,
+        "0.03": 0.0
+      },
+      "seconds": 72.3
+    },
+    "skip-large": {
+      "width": 32,
+      "depth": 3,
+      "weights": 3329,
+      "rate": 0.003,
+      "mean": 0.991,
+      "seed_spread": 0.001,
+      "subjects": {
+        "blob": 0.9945,
+        "teapot": 0.9875
+      },
+      "by_rate": {
+        "0.001": 0.9901,
+        "0.003": 0.991,
+        "0.01": 0.0078,
+        "0.03": 0.0
+      },
+      "seconds": 33.0
+    }
+  }
+}

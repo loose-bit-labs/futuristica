@@ -1,0 +1,108 @@
+{
+  "task": "image",
+  "unit": "PSNR dB",
+  "steps": 24000,
+  "seeds": 3,
+  "designs": {
+    "current": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.003,
+      "mean": 23.5382,
+      "seed_spread": 0.3732,
+      "subjects": {
+        "lenna.png": 30.2769,
+        "sunflowers.png": 21.6396,
+        "city-2-00024.png": 18.6983
+      },
+      "by_rate": {
+        "0.001": 22.7927,
+        "0.003": 23.5382,
+        "0.01": 23.5044,
+        "0.03": 19.2518
+      },
+      "seconds": 185.3
+    },
+    "omega30": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.001,
+      "mean": 23.393,
+      "seed_spread": 0.4561,
+      "subjects": {
+        "lenna.png": 30.4239,
+        "sunflowers.png": 21.401,
+        "city-2-00024.png": 18.3539
+      },
+      "by_rate": {
+        "0.001": 23.3929,
+        "0.003": 23.3817,
+        "0.01": 15.1284,
+        "0.03": 15.1284
+      },
+      "seconds": 173.5
+    },
+    "skip": {
+      "width": 16,
+      "depth": 4,
+      "weights": 1411,
+      "rate": 0.003,
+      "mean": 23.6823,
+      "seed_spread": 0.2622,
+      "subjects": {
+        "lenna.png": 30.8313,
+        "sunflowers.png": 21.5309,
+        "city-2-00024.png": 18.6847
+      },
+      "by_rate": {
+        "0.001": 23.1705,
+        "0.003": 23.6823,
+        "0.01": 15.1287,
+        "0.03": 15.1287
+      },
+      "seconds": 147.4
+    },
+    "blocks": {
+      "width": 32,
+      "depth": 5,
+      "weights": 1443,
+      "rate": 0.003,
+      "mean": 23.5896,
+      "seed_spread": 0.2636,
+      "subjects": {
+        "lenna.png": 30.4054,
+        "sunflowers.png": 21.718,
+        "city-2-00024.png": 18.6455
+      },
+      "by_rate": {
+        "0.001": 23.283,
+        "0.003": 23.5896,
+        "0.01": 15.1284,
+        "0.03": 15.1284
+      },
+      "seconds": 464.8
+    },
+    "skip-large": {
+      "width": 32,
+      "depth": 4,
+      "weights": 4867,
+      "rate": 0.001,
+      "mean": 26.8405,
+      "seed_spread": 0.2919,
+      "subjects": {
+        "lenna.png": 34.8444,
+        "sunflowers.png": 24.3343,
+        "city-2-00024.png": 21.3428
+      },
+      "by_rate": {
+        "0.001": 26.8405,
+        "0.003": 15.1302,
+        "0.01": 15.1287,
+        "0.03": 15.1286
+      },
+      "seconds": 282.5
+    }
+  }
+}

@@ -7,6 +7,14 @@ Older [ShaderToy version](https://www.shadertoy.com/view/w3l3W4).
 
 ![training image](images/lenna.png)
 
+## Live demo
+
+![A teapot drawn by a 3,329-weight network](demo/teapot.png)
+
+Open `demo/index.html` in a browser: a teapot you can turn and a few pictures, all drawn live by the networks,
+with buttons to copy each one into ShaderToy. What we tried and what worked is in
+[dox/experiments.md](dox/experiments.md).
+
 ## Quick start
 
 ```bash
@@ -39,6 +47,8 @@ bin/              executables — futuristica, translate, trainspotting, run-*
 lib/              Python classes (one per file) + based.sh
 etc/              local.conf.example — copy to local.conf at repo root to configure
 dox/              notes, experiments, architecture
+experiments/      network design comparisons, and the exporter for the demo
+demo/             live demo page (WebGL 2, no build step)
 images/           sample training images
 ```
 

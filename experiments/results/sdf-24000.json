@@ -1,0 +1,103 @@
+{
+  "task": "sdf",
+  "unit": "IoU",
+  "steps": 24000,
+  "seeds": 3,
+  "designs": {
+    "current": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.03,
+      "mean": 0.9825,
+      "seed_spread": 0.0072,
+      "subjects": {
+        "blob": 0.9869,
+        "teapot": 0.9781
+      },
+      "by_rate": {
+        "0.001": 0.9478,
+        "0.003": 0.9639,
+        "0.01": 0.9752,
+        "0.03": 0.9825
+      },
+      "seconds": 174.8
+    },
+    "omega30": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.985,
+      "seed_spread": 0.0044,
+      "subjects": {
+        "blob": 0.9907,
+        "teapot": 0.9794
+      },
+      "by_rate": {
+        "0.001": 0.9819,
+        "0.003": 0.985,
+        "0.01": 0.0,
+        "0.03": 0.0
+      },
+      "seconds": 173.5
+    },
+    "skip": {
+      "width": 16,
+      "depth": 3,
+      "weights": 897,
+      "rate": 0.003,
+      "mean": 0.9854,
+      "seed_spread": 0.0013,
+      "subjects": {
+        "blob": 0.9905,
+        "teapot": 0.9803
+      },
+      "by_rate": {
+        "0.001": 0.9836,
+        "0.003": 0.9854,
+        "0.01": 0.0,
+        "0.03": 0.0
+      },
+      "seconds": 129.9
+    },
+    "blocks": {
+      "width": 32,
+      "depth": 5,
+      "weights": 961,
+      "rate": 0.003,
+      "mean": 0.9825,
+      "seed_spread": 0.0017,
+      "subjects": {
+        "blob": 0.9863,
+        "teapot": 0.9787
+      },
+      "by_rate": {
+        "0.001": 0.9825,
+        "0.003": 0.9825,
+        "0.01": 0.0,
+        "0.03": 0.0
+      },
+      "seconds": 382.7
+    },
+    "skip-large": {
+      "width": 32,
+      "depth": 3,
+      "weights": 3329,
+      "rate": 0.003,
+      "mean": 0.9929,
+      "seed_spread": 0.001,
+      "subjects": {
+        "blob": 0.9966,
+        "teapot": 0.9893
+      },
+      "by_rate": {
+        "0.001": 0.9929,
+        "0.003": 0.9929,
+        "0.01": 0.0005,
+        "0.03": 0.0
+      },
+      "seconds": 241.2
+    }
+  }
+}

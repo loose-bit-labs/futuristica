@@ -10,6 +10,9 @@ lib/          Python source — trainer.py, translate.py, metatrainer.py, model.
 tests/        pytest suite — tests/test_trainer.py (29 tests)
 etc/          local.conf.example
 images/       sample training images
+experiments/  designs.py (compare network designs), demo.py (write demo/nets.js), results/*.json
+demo/         live demo page; nets.js and the .jpg files are generated, do not edit them
+dox/          notes.md, experiments.md
 run/          timestamped output dirs created by run-training (last/ symlinks latest)
 ```
 
