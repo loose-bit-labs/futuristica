@@ -7,7 +7,7 @@ Train a tiny SIREN neural network on an image, export it as GLSL for ShaderToy.
 ```
 bin/          executables — futuristica, translate, run-training, run-grid, meta-train, run-meta-train-grid
 lib/          Python source — trainer.py, translate.py, metatrainer.py, model.py, based.sh
-tests/        pytest suite — tests/test_trainer.py (29 tests)
+tests/        pytest suite — test_trainer.py, test_translate.py (52 tests)
 etc/          local.conf.example
 images/       sample training images
 experiments/  designs.py (compare network designs), demo.py (write demo/nets.js), results/*.json
@@ -84,10 +84,10 @@ Output width = `2 + 2 + L*4` (matches `input_size = 2*2 + coding*4` in model cre
 ### Checkpoint format (`.npz`)
 
 Reserved keys (prefixed `__`):
-- `__config__` — JSON string with `model_size`, `model_count`, `coding`, `mapping`, `colorspace`, `activation`, `four`, `loss_fn`, `size`
+- `__config__` — JSON string with `model_size`, `model_count`, `coding`, `mapping`, `colorspace`, `activation`, `omega`, `skip`, `four`, `loss_fn`, `size`
 - `__steps__`, `__best_loss__`, `__loss_ema__` — metatrainer accumulation counters
 
-`check_compat()` validates `model_size`, `model_count`, `coding`, `four` on load and raises `ValueError` on mismatch.
+`check_compat()` validates `model_size`, `model_count`, `coding`, `four`, `omega`, `skip` on load (missing `omega`/`skip` mean 1.0 and off) and raises `ValueError` on mismatch.
 
 ### Auto-resume
 
@@ -138,7 +138,7 @@ Use long-form flags in shell scripts (`--model_size`, not `-s`). Short flags are
 ## Tests
 
 ```bash
-python -m pytest tests/test_trainer.py -q
+python -m pytest tests -q
 ```
 
-29 tests covering: `check_compat`, `positional_encoding`, colorspace round-trips, loss function dispatch, weight export/load round-trip, and a smoke training loop. Run them before and after any changes to `lib/trainer.py`.
+52 tests covering: exported GLSL against the model, `check_compat`, `positional_encoding`, colorspace round-trips, loss function dispatch, weight export/load round-trip, and a smoke training loop. Run them before and after any changes to `lib/`.

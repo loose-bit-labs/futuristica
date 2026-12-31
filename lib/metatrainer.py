@@ -55,6 +55,8 @@ class MetaTrainer:
         p.add_argument("-e", "--mapping",         choices=["polar", "fourier", "legacy"], default="polar")
         p.add_argument("-k", "--colorspace",      choices=["rgb", "ycbcr", "yuv"],        default="ycbcr")
         p.add_argument("-a", "--activation",      choices=["sine", "relu", "tanh"],        default="sine")
+        p.add_argument("--omega",                 type=float, default=1.0)
+        p.add_argument("--skip",                  action="store_true")
         p.add_argument("-f", "--four",            action="store_true")
         p.add_argument("-l", "--loss_fn",         choices=["mse", "huber", "l1"], default="mse")
         self.args = p.parse_args()
@@ -153,6 +155,8 @@ class MetaTrainer:
             hidden_size = a.model_size,
             hidden_count= a.model_count,
             activation  = a.activation,
+            omega       = a.omega,
+            skip        = a.skip,
         ).to(self.device)
 
     def _load_image(self, path):
@@ -228,6 +232,8 @@ class MetaTrainer:
             "mapping":     a.mapping,
             "colorspace":  a.colorspace,
             "activation":  a.activation,
+            "omega":       a.omega,
+            "skip":        a.skip,
             "four":        getattr(a, "four", False),
             "loss_fn":     a.loss_fn,
         }

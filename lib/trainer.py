@@ -44,6 +44,9 @@ class Futuristica:
         self.parser.add_argument("-c", "--model_count",     type=int, default=4)
         self.parser.add_argument("-l", "--loss_fn",         choices=losers, default="l1")
         self.parser.add_argument("-a", "--activation",      choices=["sine", "relu", "tanh"], default="sine")
+        self.parser.add_argument("--omega",                 type=float, default=1.0, help="frequency of the hidden sine layers; 30 is the SIREN paper's setup")
+        self.parser.add_argument("--skip",                  action="store_true", help="add each hidden layer's input to its output")
+        self.parser.add_argument("--learning_rate",         type=float, default=0.003)
         self.parser.add_argument("-e", "--mapping",          choices=["polar", "fourier", "legacy"], default="polar")
         self.parser.add_argument("-k", "--colorspace",      choices=["rgb", "ycbcr", "yuv"], default="ycbcr")
         self.parser.add_argument("-f", "--four",            action="store_true")
@@ -156,6 +159,8 @@ class Futuristica:
             hidden_size=self.args.model_size,
             hidden_count=self.args.model_count,
             activation=self.args.activation,
+            omega=self.args.omega,
+            skip=self.args.skip,
         ).to(self.device)
         if self.args.activation == "sine" and first:
             Futuristica.LOG.info("SIREN weight init applied")
@@ -266,7 +271,7 @@ class Futuristica:
         """Train with coarse-to-fine resolution stages, single continuous optimizer."""
         model     = self._init_model()
         loss_fn   = self.get_loss_function(self.args.loss_fn)()
-        optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+        optimizer = torch.optim.Adam(model.parameters(), lr=self.args.learning_rate)
         scheduler = lr_scheduler.CosineAnnealingLR(optimizer, T_max=total_epochs, eta_min=1e-6)
         Futuristica.LOG.info(f"Progressive training: {[s[1] for s in stages]} -> {total_epochs} total epochs")
 
@@ -296,7 +301,7 @@ class Futuristica:
         Futuristica.LOG.info(f"Training for 5k x {self.args.training} (minutes) -> {epochs}")
 
         loss_fn   = self.get_loss_function(self.args.loss_fn)()
-        optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+        optimizer = torch.optim.Adam(model.parameters(), lr=self.args.learning_rate)
         # Cosine annealing over the full run — starts warm, cools to near-zero.
         scheduler = lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-6)
 
@@ -319,6 +324,8 @@ class Futuristica:
             "mapping":     self.args.mapping,
             "colorspace":  self.args.colorspace,
             "activation":  self.args.activation,
+            "omega":       self.args.omega,
+            "skip":        self.args.skip,
             "four":        self.args.four,
             "loss_fn":     self.args.loss_fn,
             "size":        self.args.size,
@@ -333,9 +340,8 @@ class Futuristica:
             return model
         Futuristica.LOG.info(f"Loading weights from {filename}")
         weights = np.load(filename)
-        if '__config__' in weights:
-            config = json.loads(str(weights['__config__']))
-            Futuristica.check_compat(config, self.args, filename)
+        config = json.loads(str(weights['__config__'])) if '__config__' in weights else {}
+        Futuristica.check_compat(config, self.args, filename)
         noise_scale = 0.0 if self.args.no_load_noise else 0.01
         for name, param in model.named_parameters():
             ww = weights[name].copy()
@@ -347,7 +353,9 @@ class Futuristica:
 
     @staticmethod
     def check_compat(config, args, filename=""):
-        arch_keys = ["model_size", "model_count", "coding", "four"]
+        arch_keys = ["model_size", "model_count", "coding", "four", "omega", "skip"]
+        # weights saved before these options existed were trained without them
+        config = {"omega": 1.0, "skip": False, **config}
         mismatches = []
         for k in arch_keys:
             stored = config.get(k)

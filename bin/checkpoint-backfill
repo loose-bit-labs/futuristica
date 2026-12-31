@@ -22,7 +22,7 @@ import numpy as np
 
 # keys we care about; anything else in the log is ignored
 ARCH_KEYS = {"model_size", "model_count", "coding", "mapping",
-             "colorspace", "activation", "four", "loss_fn", "size"}
+             "colorspace", "activation", "four", "loss_fn", "size", "omega", "skip"}
 
 LOG_SETTINGS = re.compile(r'settings: ({.+})')
 # s16_c6_q3_huber_ycbcr_polar.npz

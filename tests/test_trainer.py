@@ -22,6 +22,7 @@ def make_args(**kwargs):
         size=16, batch=256, training=1, plateau=0, progressive=False,
         no_gui=True, steps=0, weights="weights.npz", generated="gen.png",
         checkpoint=None, no_load_noise=False,
+        omega=1.0, skip=False, learning_rate=0.003,
     )
     defaults.update(kwargs)
     return argparse.Namespace(**defaults)
@@ -74,6 +75,14 @@ class TestCheckCompat:
         config = {"model_size": 8, "model_count": 2, "coding": 1, "four": False,
                   "unknown_future_key": 99}
         Futuristica.check_compat(config, make_args())
+
+    @pytest.mark.parametrize("option", [{"omega": 30.0}, {"skip": True}])
+    def test_old_checkpoint_rejects_new_options(self, option):
+        # Files from before omega and skip existed have the right weight shapes for these
+        # models but mean something else, so loading them must fail instead of training badly.
+        config = {"model_size": 8, "model_count": 2, "coding": 1, "four": False}
+        with pytest.raises(ValueError, match=next(iter(option))):
+            Futuristica.check_compat(config, make_args(**option))
 
 
 # ── positional_encoding ────────────────────────────────────────────────────────

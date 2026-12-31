@@ -13,17 +13,26 @@ from activation import SineActivation
 #   "sine"  — SIREN: sin(omega_0 * x), excellent at high frequencies,
 #             requires siren_init() to be called after construction
 #   "tanh"  — smooth, better than relu for INRs but slower than sine
+#
+# omega — frequency of the hidden sine layers. 1.0 is what old weights use; 30.0 is
+#         the SIREN paper's setup, which trains faster but needs a lower learning rate.
+# skip  — add each hidden layer's input to its output. No extra weights.
+# dox/experiments.md compares them.
 class Neuralistica(torch.nn.Module):
-    def __init__(self, input_size=16, output_size=3, hidden_size=16, hidden_count=4, activation="sine"):
+    def __init__(self, input_size=16, output_size=3, hidden_size=16, hidden_count=4, activation="sine",
+                 omega=1.0, skip=False):
         super().__init__()
         self.activation = activation
+        self.omega = omega
+        self.skip = skip
+        self.hidden_count = hidden_count
         self.fullness(input_size, output_size, hidden_size, hidden_count)
         if activation == "sine":
             self.siren_init()
 
     def _make_activation(self, is_first=False):
         if self.activation == "sine":
-            return SineActivation(omega_0=30.0 if is_first else 1.0)
+            return SineActivation(omega_0=30.0 if is_first else self.omega)
         elif self.activation == "tanh":
             return torch.nn.Tanh()
         else:  # relu — original behaviour
@@ -44,7 +53,14 @@ class Neuralistica(torch.nn.Module):
         self.layers = torch.nn.Sequential(*layers)
 
     def forward(self, x):
-        return self.layers(x)
+        if not self.skip:
+            return self.layers(x)
+        # layers: first linear + activation, (linear + activation) per hidden layer, output
+        x = self.layers[:2](x)
+        last = 2 + 2 * self.hidden_count
+        for i in range(2, last, 2):
+            x = x + self.layers[i:i + 2](x)
+        return self.layers[last:](x)
 
     def siren_init(self, omega_0=30.0):
         """

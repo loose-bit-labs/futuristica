@@ -15,6 +15,9 @@ if '-h' in sys.argv or '--help' in sys.argv:
   -c, --model_count  number of hidden layers (default: 4)
   -l, --loss_fn      mse | l1 | huber | perceptual | hybrid (default: l1)
   -a, --activation   sine | relu | tanh (default: sine)
+      --omega        frequency of the hidden sine layers; 30 = SIREN paper (default: 1)
+      --skip         add each hidden layer's input to its output
+      --learning_rate  starting learning rate (default: 0.003)
   -e, --mapping      polar | fourier | legacy (default: polar)
   -k, --colorspace   rgb | ycbcr | yuv (default: ycbcr)
   -f, --four         4-channel RGBA output mode

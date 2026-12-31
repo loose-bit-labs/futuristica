@@ -58,6 +58,8 @@ def main():
     a.mapping       = _resolve("mapping",     "polar")
     a.colorspace    = _resolve("colorspace",  "ycbcr")
     a.activation    = _resolve("activation",  "sine")
+    a.omega         = 1.0 if not stored else stored.get("omega", 1.0)
+    a.skip          = bool(stored and stored.get("skip"))
     a.model_size    = _resolve("model_size",  16)
     a.model_count   = _resolve("model_count", 4)
     a.four          = _resolve("four",        False)

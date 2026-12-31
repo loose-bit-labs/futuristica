@@ -20,7 +20,7 @@ Every design here can be written as GLSL. Run them with `experiments/designs.py`
 
 | Name | Layer |
 |---|---|
-| current | `sin(M*h + b)`, first layer `sin(30*x)`. What `lib/model.py` does today |
+| current | `sin(M*h + b)`, first layer `sin(30*x)`. The default in `lib/model.py` |
 | omega30 | `sin(30*(M*h + b))` in every layer, as in the SIREN paper |
 | skip | omega30, plus the layer's input: `sin(...) + h` |
 | learned | omega30, with a trained frequency per neuron. Multiplies into the weights on export |
@@ -78,7 +78,7 @@ Seeds of one design differ by up to 1.2 dB on one image, so treat gaps below abo
 
 ### Learning rate
 
-`lib/trainer.py` always uses 0.001. Mean image PSNR at each rate:
+`lib/trainer.py` always used 0.001 at the time. Mean image PSNR at each rate:
 
 | Design, steps | 0.001 | 0.003 | 0.01 | 0.03 |
 |---|---|---|---|---|
@@ -96,12 +96,33 @@ omega 30 design does that at 0.01 and above except multiply, and skip-large alre
 An earlier test the same day credited `omega` 30 with 2 to 4 dB and called the original setup a bug. That
 test ran only at 0.001 for 6,000 steps, which is the case where the original setup looks worst.
 
+## In the real trainer, 2026-12-31
+
+`--omega 30`, `--skip` and `--learning_rate` (default now 0.003, was fixed at 0.001) are options of
+`bin/futuristica`. Checked at 512x512 for 15,000 steps, one seed, PSNR in dB:
+
+| Network, loss | Settings | sunflowers | lenna |
+|---|---|---|---|
+| 16x4, l1 | old: rate 0.001 | 19.02 | |
+| 16x4, l1 | new default rate | 19.78 | |
+| 16x4, l1 | omega 30 + skip | 20.13 | |
+| 32x4, l1 | new default rate | 21.50 | |
+| 32x4, l1 | omega 30 + skip | 22.31 | |
+| 32x4, huber | meta checkpoint, rate 0.001 | 20.85 | 29.74 |
+| 32x4, huber | meta checkpoint, rate 0.003 | 21.19 | 29.64 |
+| **32x4, huber** | **omega 30 + skip, no checkpoint** | **22.75** | **32.80** |
+
+- At this length, omega 30 + skip from random weights beats the meta checkpoints by 1.6 to 3.2 dB. The
+  checkpoints only fit omega 1 without skip; meta-training new ones has not been tried.
+- 32 wide with omega 30 did not blow up at 0.003 here, unlike skip-large above. The trainer uses bigger
+  batches and a different loss. If a run does blow up, use `--learning_rate 0.001`.
+
 ## Export check
 
 GLSL from `demo.py` was run in a browser at 64x64 and compared with PyTorch for every design in the
 tables. Worst difference on any pixel: 0.0032 for
-images, under one step of 255, and 0.00024 for distances. This covers `experiments/demo.py`, not
-`lib/translate.py`, which still has the bugs listed in ROADMAP.md.
+images, under one step of 255, and 0.00024 for distances. This covers `experiments/demo.py`.
+`tests/test_translate.py` checks `lib/translate.py` the same way.
 
 ## GPU trap: wrong answers on AMD above 524,288 rows
 
